@@ -198,6 +198,8 @@ class Site:
         obj.select_set(True)
         bpy.context.view_layer.objects.active = obj
         dest = MODELS / (key + ".glb")
+        previous = dest.read_bytes() if dest.exists() else None
+        old_time = dest.stat().st_mtime_ns if previous else None
         result = bpy.ops.export_scene.gltf(
             filepath=str(dest), export_format="GLB", use_selection=True,
             export_yup=True, export_animations=False, export_materials="EXPORT",
@@ -205,6 +207,10 @@ class Site:
             export_texcoords=True, export_cameras=False, export_lights=False)
         if "FINISHED" not in result:
             raise RuntimeError(f"Failed to write {dest}")
+        if previous == dest.read_bytes():
+            # Avoid rebuilding unchanged signed-distance fields every time debris is moved.
+            import os
+            os.utime(dest, ns=(old_time, old_time))
         obj.select_set(False)
         self.names.append(key)
         if key.startswith("Prop_"):

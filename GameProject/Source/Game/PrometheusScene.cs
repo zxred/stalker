@@ -37,6 +37,17 @@ namespace Stalker
                     StaticFlags = StaticFlags.FullyStatic,
                     Parent = building,
                 };
+                if (pair.Key.StartsWith("Shell_"))
+                {
+                    var entries = shell.Entries;
+                    var slots = shell.Model.MaterialSlots;
+                    foreach (var mesh in shell.Model.LODs[0].Meshes)
+                    {
+                        int index = mesh.MaterialSlotIndex;
+                        entries[index].Material = (Material)_assets[slots[index].Name];
+                    }
+                    shell.Entries = entries;
+                }
                 if (pair.Key is "Exterior" or "Facade_Glass")
                 {
                     var entries = shell.Entries;
@@ -153,6 +164,34 @@ namespace Stalker
                 Radius = 1930,
                 Parent = scene,
             };
+            // Broad, non-shadowing bounce lights tied to real openings. DDGI can take
+            // several frames to converge, and the low preset has no probe grid.
+            void Spill(string name, Vector3 position, Color color, float energy, float radius)
+            {
+                _ = new PointLight
+                {
+                    Name = name,
+                    Position = position,
+                    Color = color,
+                    Brightness = energy,
+                    UseInverseSquaredFalloff = false,
+                    FallOffExponent = 2.25f,
+                    Radius = radius,
+                    ShadowsMode = ShadowsCastingMode.None,
+                    VolumetricScatteringIntensity = .035f,
+                    IndirectLightingIntensity = .12f,
+                    SourceRadius = 85,
+                    ViewDistance = 4000,
+                    Parent = scene,
+                };
+            }
+            Spill("Courtyard · west", new Vector3(-697, 269, -565), new Color(.68f, .8f, 1, 1), 2.26f, 1030);
+            Spill("Courtyard · east", new Vector3(580, 252, -519), new Color(1, .84f, .65f, 1), 2.4f, 1095);
+            Spill("Mosaic · bounce", new Vector3(-55, 74, 88), new Color(.79f, .89f, 1, 1), .92f, 913);
+            foreach (int side in new[] { -1, 1 })
+                Spill("Spill into stalls", new Vector3(side * 891, 161, 984), new Color(.83f, .89f, 1, 1), .63f, 615);
+            Spill("Torn roof · stalls", new Vector3(365, 402, 2550), new Color(.52f, .72f, .92f, 1), .54f, 1190);
+            Spill("Stage left · spill", new Vector3(-745, 95, 3480), new Color(1, .733f, .47f, 1), .72f, 875);
             play.Mist = new ExponentialHeightFog
             {
                 Name = "Plaster suspension",

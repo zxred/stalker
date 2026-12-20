@@ -1,0 +1,109 @@
+using System;
+using FlaxEngine;
+
+namespace Stalker
+{
+    // Opt-in packaged-game acceptance test. No teleports between checkpoints, no mocked collision results.
+    internal static class WalkTest
+    {
+        private const float Tick = 1f / 60;
+
+        private static void Require(bool condition, string message)
+        {
+            if (!condition)
+                throw new InvalidOperationException("Prometheus test: " + message);
+        }
+
+        internal static void Run(Bootstrap game, Foliage instances, bool full)
+        {
+            var rig = game.Rig;
+            Require(instances.InstancesCount > 7500 && instances.FoliageTypesCount >= 20, "missing instance data");
+            Require(game.LightFace.ContainsChar('П') && game.MediumFace.ContainsChar('Я'), "menu font lacks Cyrillic");
+            Require(game.Reflector.TextureMultiplier > 0 && rig.Torch.IESTexture == game.Reflector, "missing IES profile");
+            Require(game.Post.PostFxMaterials.Materials.Length > 0, "lens not referenced");
+            void Settle(int count = 24)
+            {
+                for (int i = 0; i < count; i++)
+                    rig.Step(Tick, 0, 0, false, false);
+            }
+            Settle();
+            Require(rig.Grounded && MathF.Abs(rig.Body.Position.Y) < 3, "invalid spawn " + rig.Body.Position);
+            rig.Toggle();
+            rig.SetLook(rig.Yaw + 80, 2);
+            rig.Step(Tick, 0, 0, false, false);
+            Require(rig.Torch.IsActive && Vector3.Dot(game.View.Forward, rig.Torch.Forward) < .9f, "no flashlight inertia");
+            Settle(32);
+            Require(Vector3.Dot(game.View.Forward, rig.Torch.Forward) > .99f, "flashlight not tracking");
+            rig.Toggle();
+            Require(!rig.Torch.IsActive, "flashlight remains enabled");
+            Debug.Log($"Prometheus: smoke passed, feet {rig.Body.Position}, IES gain {game.Reflector.TextureMultiplier:F3}");
+            if (!full)
+                return;
+
+            for (int p = 0; p < RecorderSettings.Names.Length; p++)
+            {
+                game.Options.Profile = p;
+                game.Options.Apply();
+                Require(game.Mist.VolumetricFogEnable == (p > 0), "invalid fog profile");
+                Require(game.Post.GlobalIllumination.Mode == (p > 0 ? GlobalIlluminationMode.DDGI : GlobalIlluminationMode.None),
+                    "invalid GI profile");
+            }
+            int footsteps = 0, landings = 0;
+            rig.Footfall += (_, _, landing) => { if (landing) landings++; else footsteps++; };
+            rig.Step(Tick, 0, 0, false, true);
+            Settle(15);
+            Require(rig.Body.Position.Y > 30 && !rig.Grounded, "jump failed");
+            Settle(48);
+            Require(rig.Grounded && landings > 0, "landing failed");
+
+            void Walk(float x, float z, float height, string place)
+            {
+                for (int i = 0; i < 1200; i++)
+                {
+                    var p = rig.Body.Position;
+                    float dx = x - p.X, dz = z - p.Z, d = MathF.Sqrt(dx * dx + dz * dz);
+                    if (d < 3)
+                        break;
+                    rig.SetLook(MathF.Atan2(dx, dz) * Mathf.RadiansToDegrees, 0);
+                    rig.Step(Tick, 0, MathF.Min(1, d / 28), false, false);
+                }
+                Settle();
+                var point = rig.Body.Position;
+                Require(Vector3.Distance(point, new Vector3(x, height, z)) < 8 && rig.Grounded,
+                    $"blocked at {place}, reached {point}, wanted {x} {height} {z}");
+                Require(Physics.RayCast(point + Vector3.Up * 21, Vector3.Down, out RayCastHit floor, 32, 1, false),
+                    "no walkable surface under " + place);
+                Debug.Log($"Prometheus: walk {place} {point}, {floor.Collider.Name}");
+            }
+
+            Walk(891, 464, 0, "east foyer");
+            Walk(891, 1240, 0, "east door");
+            Walk(0, 1360, 0, "back row");
+            Walk(0, 3220, -272, "centre aisle");
+            Walk(764, 3250, -272, "stage foot");
+            Walk(764, 3635, -178, "stage");
+            Walk(764, 3250, -272, "stage exit");
+            Walk(-891, 3250, -272, "west stalls");
+            Walk(-891, 1270, 0, "west aisle");
+            Walk(-891, 461, 0, "west door");
+            Walk(576, 464, 0, "box office door");
+            Walk(576, 887, 0, "staff corridor");
+            Walk(-336, 884, 0, "ticket desks");
+            Walk(576, 885, 0, "staff exit");
+            Walk(576, 464, 0, "return to foyer");
+            Walk(1247, 464, 0, "stair foot");
+            Walk(1247, 1389, 336, "upper landing");
+            Walk(1048, 1389, 336, "booth threshold");
+            Walk(1048, 1196, 336, "equipment lockers");
+            Walk(0, 1196, 336, "projectors");
+            Walk(0, 1360, 336, "viewing port");
+            Walk(0, 1196, 336, "booth");
+            Walk(1048, 1196, 336, "lockers");
+            Walk(1048, 1389, 336, "booth exit");
+            Walk(1247, 1389, 336, "stair head");
+            Walk(1247, 470, 0, "foyer");
+            Require(footsteps > 135, "stride cycle not linked to distance");
+            Debug.Log($"Prometheus: route passed, {footsteps} steps, {landings} landings");
+        }
+    }
+}

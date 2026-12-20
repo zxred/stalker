@@ -48,17 +48,29 @@ def actors(site):
         site.put("Seat"+str(i%6),(x,y,BOTTOM+.312),(rng.uniform(-108,-72),rng.uniform(-12,12),rng.uniform(-178,178)),distance=31)
 
     for x,side in [(-11,1),(11,-1)]:
+        # Thin side walls have their own culling boxes and SDF grids. The position of
+        # the upper door must match the landing and the inside face of the booth.
+        b = site.batch("Shell_West" if x < 0 else "Shell_East")
         for i in range(5):
             cy = 13.176+i*6.112
             h = 11.47
             paint = "blue" if i%2==0 else "plaster"
-            wall(site,b,(x,cy,3.015),6.118,h,paint,90*side,
-                 [(-1.36,-1.47,1.21,1.9),(1.36,1.755,1.065,1.78),(-.071,-4.183,1.65,.989)])
+            if x > 0 and i == 0:
+                wall(site,b,(x,cy,.32),6.118,6.08,paint,-90,
+                     [(-1.36,-.45,1.21,1.79),(.91,-1.69,1.24,.84)])
+                wall(site,b,(x,cy,7.2675),6.118,2.965,paint,-90)
+                for a,c in ((cy-3.059,13.28),(14.31,cy+3.059)):
+                    wall(site,b,(x,(a+c)/2,4.5725),c-a,2.425,paint,-90)
+                b.box((x+.145,13.795,3.36),(.58,1.05,.024),"steel",.006)
+            else:
+                wall(site,b,(x,cy,3.015),6.118,h,paint,90*side,
+                     [(-1.36,-1.47,1.21,1.9),(1.36,1.755,1.065,1.78),(-.071,-4.183,1.65,.989)])
             b.box((x+side*.142,cy-3.017,3.255),(.34,.494,11.02),"concrete",.019,color=.56)
             # Oxidized fixing strips and the empty recesses left by removed sconces.
-            b.box((x+side*.125,cy,4.52),(.071,.418,.528),"dark",.018)
-            b.ring((x+side*.169,cy,4.51),(1,0,0),.126,.018,"steel",.61,24)
-            b.tube((x+side*.068,cy,4.8),(x+side*.068,cy,8.35),.015)
+            mount = cy-.7 if x>0 and i==0 else cy
+            b.box((x+side*.125,mount,4.52),(.071,.418,.528),"dark",.018)
+            b.ring((x+side*.169,mount,4.51),(1,0,0),.126,.018,"steel",.61,24)
+            b.tube((x+side*.068,mount,4.8),(x+side*.068,mount,8.35),.015)
             b.box((x+side*.249,cy,6.821),(.491,6.132,.453),"concrete",.032,color=.57)
             for k in range(23):
                 if rng.random() < .18:
@@ -68,6 +80,7 @@ def actors(site):
                 b.box((x+side*.102,y,z+.806),(.079,.24,1.614),"ply",.012,
                       (rng.uniform(-1.67,1.67),0,0),rng.uniform(.24,.51))
     # Close the rear wall above the projector room, leaving the sight lines unobstructed.
+    b = site.batch("Shell_Stalls")
     wall(site,b,(-9.387,10.177,4.937),3.29,3.924,"plaster",180)
     wall(site,b,(0,10.177,7.84),22,1.99,"concrete",180)
     wall(site,b,(0,40.695,3.023),22,11.52,"dark")

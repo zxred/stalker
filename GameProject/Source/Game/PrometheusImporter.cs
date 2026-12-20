@@ -81,7 +81,9 @@ namespace Stalker
                 ImportModel(Path.Combine(_bake, "Models", name + ".glb"));
             while (!Ready())
                 yield return true;
-            CreateScene();
+            AuditModels();
+            if (!Engine.CommandLine.Contains("-audit-only"))
+                CreateScene();
             File.WriteAllLines(Path.Combine(_bake, "ids.txt"),
                 _assets.Select(pair => pair.Key + " " + pair.Value.ID.ToString("N")));
             Debug.Log($"Prometheus: imported {_assets.Count} assets");
@@ -138,7 +140,8 @@ namespace Stalker
             var name = Path.GetFileNameWithoutExtension(source);
             var path = Destination("Models", name);
             bool instance = name.StartsWith("Prop_");
-            bool changed = NeedsImport(source, path);
+            bool shell = name.StartsWith("Shell_");
+            bool changed = NeedsImport(source, path) || (shell && Engine.CommandLine.Contains("-rebuild-sdf"));
             if (changed)
             {
                 var options = ModelTool.Options.Default;
@@ -153,7 +156,7 @@ namespace Stalker
                 options.LODCount = 3;
                 options.TriangleReduction = 0.45f;
                 options.LODPreserveUVs = true;
-                options.GenerateSDF = name.StartsWith("Shell_");
+                options.GenerateSDF = shell;
                 options.SDFResolution = 0.28f;
                 if (AssetEditor.Import(source, path, options))
                     throw new IOException("Model import failed: " + name);
@@ -165,15 +168,49 @@ namespace Stalker
             {
                 var slot = slots[index];
                 var material = (Material)_assets[slot.Name];
-                if (slot.Material != material)
+                // In null-device mode Model.Save can strip the precomputed distance field.
+                // Keep shell slots on the actor, and store shared slots on instanced models.
+                if (!shell && slot.Material != material)
                 {
                     slot.Material = material;
                     changed = true;
                 }
             }
-            if (changed && model.Save(false))
+            if (changed && !shell && model.Save(false))
                 throw new IOException("Failed to save material slots: " + name);
             _assets[name] = model;
+        }
+
+        private void AuditModels()
+        {
+            // The null device never streams these meshes into GPU buffers. Read the actual
+            // data for each imported LOD off disk, including vertex colours and UVs.
+            using var stats = File.CreateText(Path.Combine(_bake, "meshes.csv"));
+            stats.WriteLine("model,lod,slot,triangles,vertices,bytes,colors,uv");
+            foreach (var pair in _assets.Where(e => e.Value is Model))
+            {
+                var model = (Model)pair.Value;
+                var slots = model.MaterialSlots;
+                for (int level = 0; level < model.LODs.Length; level++)
+                {
+                    foreach (var mesh in model.LODs[level].Meshes)
+                    {
+                        var data = new MeshAccessor();
+                        if (data.LoadMesh(mesh))
+                            throw new InvalidDataException("Unable to read mesh: " + pair.Key);
+                        var indices = data.Index();
+                        var points = data.Position();
+                        var normals = data.Normal();
+                        var colors = data.Color();
+                        var uv = data.TexCoord(0);
+                        if (indices.Count == 0 || !points.IsValid || !normals.IsValid || !uv.IsValid)
+                            throw new InvalidDataException($"Missing geometry channel: {pair.Key}/{level}");
+                        long bytes = indices.Count * indices.Stride + points.Count * (points.Stride + normals.Stride + colors.Stride);
+                        string name = slots[mesh.MaterialSlotIndex].Name;
+                        stats.WriteLine($"{pair.Key},{level},{name},{indices.Count / 3},{points.Count},{bytes},{colors.Count},{uv.Count}");
+                    }
+                }
+            }
         }
 
         private Surface NewMaterial(string name, MaterialInfo info)
