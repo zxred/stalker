@@ -8,6 +8,7 @@ from geometry import Site
 from props import house
 from foyer import foyer
 from auditorium import auditorium
+from atmosphere import atmosphere
 
 
 def debris(site):
@@ -32,4 +33,5 @@ if __name__ == "__main__":
     foyer(site)
     auditorium(site)
     debris(site)
+    atmosphere(site)
     site.finish()

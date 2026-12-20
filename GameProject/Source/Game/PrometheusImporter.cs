@@ -58,12 +58,15 @@ namespace Stalker
             _bake = Path.GetFullPath(Path.Combine(Globals.ProjectFolder, "..", ".flax-stage", "bake"));
             _destination = Path.Combine(Globals.ProjectContentFolder, "Prometheus");
             Debug.Log("Prometheus: importing " + _bake);
-            foreach (var src in Directory.GetFiles(Path.Combine(_bake, "Textures"), "*.png").OrderBy(p => p))
+            foreach (var src in Directory.GetFiles(Path.Combine(_bake, "Textures"))
+                         .Where(p => Path.GetExtension(p) is ".png" or ".dds").OrderBy(p => p))
                 ImportTexture(src);
+            foreach (var path in Directory.GetFiles(Path.Combine(_destination, "Surfaces"), "*.json"))
+                _assets[Path.GetFileNameWithoutExtension(path)] = Content.Load<JsonAsset>(path) ?? throw new IOException(path);
             foreach (var src in Directory.GetFiles(Path.Combine(_bake, "Media")).OrderBy(p => p))
                 ImportMedia(src);
             var surfaces = _assets.Keys.Where(k => k.EndsWith("_D")).Select(k => k.Substring(0, k.Length - 2))
-                .Concat(Finishes.Keys).Concat(new[] { "glass", "lens" }).Distinct().ToArray();
+                .Concat(Finishes.Keys).Concat(new[] { "glass", "lens", "chip", "shaft", "airborne" }).Distinct().ToArray();
             foreach (var name in surfaces)
             {
                 var path = Destination("Materials", name);
@@ -110,8 +113,21 @@ namespace Stalker
         {
             var name = Path.GetFileNameWithoutExtension(source);
             var path = Destination("Media", name);
-            if (NeedsImport(source, path) && AssetEditor.Import(source, path, IntPtr.Zero))
-                throw new IOException("Media import failed: " + name);
+            if (NeedsImport(source, path))
+            {
+                if (Path.GetExtension(source) == ".wav")
+                {
+                    var opts = AudioTool.Options.Default;
+                    opts.Format = name == "Switch" ? AudioFormat.Raw : AudioFormat.Vorbis;
+                    opts.Quality = .62f;
+                    opts.DisableStreaming = true;
+                    opts.Is3D = name.StartsWith("Distant");
+                    if (AssetEditor.Import(source, path, opts))
+                        throw new IOException("Audio import failed: " + name);
+                }
+                else if (AssetEditor.Import(source, path, IntPtr.Zero))
+                    throw new IOException("Media import failed: " + name);
+            }
             _assets[name] = Content.Load<Asset>(path) ?? throw new IOException(path);
         }
 
@@ -122,7 +138,8 @@ namespace Stalker
             if (NeedsImport(source, path))
             {
                 var options = TextureTool.Options.Default;
-                options.Type = name.EndsWith("_N") ? TextureFormatType.NormalMap : TextureFormatType.ColorRGB;
+                options.Type = name.EndsWith("_N") ? TextureFormatType.NormalMap :
+                    name is "Patina" or "Transmission" ? TextureFormatType.HdrRGBA : TextureFormatType.ColorRGB;
                 options.sRGB = name.EndsWith("_D");
                 options.Compress = true;
                 options.GenerateMipMaps = true;
@@ -130,7 +147,9 @@ namespace Stalker
                 if (AssetEditor.Import(source, path, options))
                     throw new IOException("Texture import failed: " + name);
             }
-            var texture = Content.Load<Texture>(path) ?? throw new IOException(path);
+            var texture = Content.Load<TextureBase>(path) ?? throw new IOException(path);
+            if (source.EndsWith(".dds") && texture is not CubeTexture)
+                throw new InvalidDataException("Expected a six-face probe: " + source);
             Debug.Log($"Map {name}: {texture.Width}x{texture.Height} {texture.Format}");
             _assets[name] = texture;
         }
@@ -250,6 +269,20 @@ namespace Stalker
             public SurfaceNode Code(string hlsl, float x = -180, float y = -140)
             {
                 return Node(1, 8, x, y, hlsl, new Float2(405, 245));
+            }
+
+            public SurfaceNode Parameter(string name, string id, Float4 value, float x, float y)
+            {
+                var key = Guid.Parse(id);
+                _graph.Parameters.Add(new SurfaceParameter
+                {
+                    Name = name,
+                    ID = key,
+                    Type = new FlaxEditor.Scripting.ScriptType(typeof(Float4)),
+                    Value = value,
+                    IsPublic = true,
+                });
+                return Node(6, 1, x, y, key);
             }
 
             public static void Wire(SurfaceNode source, int output, SurfaceNode target, int input)

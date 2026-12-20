@@ -1,0 +1,11 @@
+{
+  "ID": "fdc79c92e9f453b0878a777fde796920",
+  "TypeName": "FlaxEngine.PhysicalMaterial",
+  "EngineBuild": 7015,
+  "Data": {
+    "Tag": "Glass",
+    "Friction": 0.34,
+    "Restitution": 0.02,
+    "Density": 2500
+  }
+}

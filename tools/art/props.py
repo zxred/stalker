@@ -168,9 +168,15 @@ def house(site):
         points = [(rng.uniform(-.11,-.04),-.042,.001),(.073,-.032,.001),(.065,.024,.004),(.015,.09,.003)]
         if j == 1:
             points.pop(2)
-        shard.panel(points,"splinter",(.43,.58,.54,1))
+        pigment = ((.34,.77,.89,1),(.64,.83,.68,1),(.93,.51,.23,1))[j]
+        below = [(x,y,z-.0028) for x,y,z in points]
+        shard.panel(points,"chip",pigment)
+        shard.panel(below[::-1],"chip",pigment)
+        for i,v in enumerate(points):
+            k = (i+1) % len(points)
+            shard.panel([v,below[i],below[k],points[k]],"chip",pigment)
         for a,b in zip(points,points[1:]+points[:1]):
-            shard.tube(a,b,.0013,"aluminium",5,.79)
+            shard.tube(a,b,.0009,"aluminium",5,.79)
     for i in range(4):
         paper = site.batch("Prop_Notice" + str(i))
         for j in range(6):

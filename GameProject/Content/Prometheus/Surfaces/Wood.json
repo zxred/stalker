@@ -1,0 +1,11 @@
+{
+  "ID": "fc989fbadf3052af98f6fedf2f95a2ac",
+  "TypeName": "FlaxEngine.PhysicalMaterial",
+  "EngineBuild": 7015,
+  "Data": {
+    "Tag": "Wood",
+    "Friction": 0.63,
+    "Restitution": 0.02,
+    "Density": 700
+  }
+}

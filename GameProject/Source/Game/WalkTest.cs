@@ -29,16 +29,41 @@ namespace Stalker
             Settle();
             Require(rig.Grounded && MathF.Abs(rig.Body.Position.Y) < 3, "invalid spawn " + rig.Body.Position);
             rig.Toggle();
+            game.Optics.Update(16f / 9);
+            Require(game.Optics.Aligned, "material controls not linked to the flashlight");
             rig.SetLook(rig.Yaw + 80, 2);
             rig.Step(Tick, 0, 0, false, false);
             Require(rig.Torch.IsActive && Vector3.Dot(game.View.Forward, rig.Torch.Forward) < .9f, "no flashlight inertia");
             Settle(32);
             Require(Vector3.Dot(game.View.Forward, rig.Torch.Forward) > .99f, "flashlight not tracking");
             rig.Toggle();
+            game.Optics.Update(16f / 9);
             Require(!rig.Torch.IsActive, "flashlight remains enabled");
             Debug.Log($"Prometheus: smoke passed, feet {rig.Body.Position}, IES gain {game.Reflector.TextureMultiplier:F3}");
             if (!full)
                 return;
+
+            Require(game.Steps?.Length == 48 && game.Distant?.Length == 6, "incorrect sound palette size");
+            void AudioCheck(AudioClip clip)
+            {
+                Require(clip && !clip.WaitForLoaded(3000) && clip.Length > .15f && clip.Info.SampleRate == 44100,
+                    "invalid sound asset " + clip);
+            }
+            foreach (var clip in game.Steps) AudioCheck(clip);
+            foreach (var clip in game.Distant) AudioCheck(clip);
+            AudioCheck(game.SwitchSound);
+            AudioCheck(game.Wind);
+            AudioCheck(game.Recorder);
+            void SurfaceAt(Vector3 position, Soundscape.Surface expected)
+            {
+                var actual = Soundscape.Ground(position);
+                Require(actual == expected, $"expected {expected}, heard {actual} at {position}");
+            }
+            SurfaceAt(new Vector3(695, 0, 440), Soundscape.Surface.Concrete);
+            SurfaceAt(new Vector3(368, 0, -94), Soundscape.Surface.Water);
+            SurfaceAt(new Vector3(113, 0, -648), Soundscape.Surface.Glass);
+            SurfaceAt(new Vector3(764, -178, 3635), Soundscape.Surface.Wood);
+            Debug.Log("Prometheus: 57 clips and four physical surface raycasts passed");
 
             for (int p = 0; p < RecorderSettings.Names.Length; p++)
             {
@@ -103,6 +128,7 @@ namespace Stalker
             Walk(1247, 1389, 336, "stair head");
             Walk(1247, 470, 0, "foyer");
             Require(footsteps > 135, "stride cycle not linked to distance");
+            Require(game.Sound.SurfacesHeard == 15, "missing steps on route, surface mask " + game.Sound.SurfacesHeard);
             Debug.Log($"Prometheus: route passed, {footsteps} steps, {landings} landings");
         }
     }

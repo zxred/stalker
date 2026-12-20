@@ -1,0 +1,21 @@
+{
+  "ID": "6e4186ea0ed35ae096dd1d0bbd16acd3",
+  "TypeName": "FlaxEditor.Content.Settings.GraphicsSettings",
+  "EngineBuild": 7015,
+  "Data": {
+    "UseVSync": false,
+    "AAQuality": 1,
+    "SSRQuality": 1,
+    "SSAOQuality": 1,
+    "VolumetricFogQuality": 1,
+    "ShadowsQuality": 1,
+    "ShadowMapsQuality": 1,
+    "EnableGlobalSDF": true,
+    "GlobalSDFDistance": 4200,
+    "GlobalSDFQuality": 0,
+    "GIQuality": 0,
+    "GIProbesSpacing": 240,
+    "GlobalSurfaceAtlasResolution": 1024,
+    "GenerateSDFOnModelImport": false
+  }
+}

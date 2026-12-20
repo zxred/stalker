@@ -48,12 +48,17 @@ namespace Stalker
                     }
                     shell.Entries = entries;
                 }
-                if (pair.Key is "Exterior" or "Facade_Glass")
+                if (pair.Key is "Exterior" or "Facade_Glass" || pair.Key.StartsWith("FX_"))
                 {
                     var entries = shell.Entries;
                     for (int i = 0; i < entries.Length; i++)
                         entries[i].ShadowsMode = ShadowsCastingMode.None;
                     shell.Entries = entries;
+                }
+                if (pair.Key.StartsWith("FX_"))
+                {
+                    shell.DrawModes = DrawPass.Forward;
+                    shell.BoundsScale = 1.15f;
                 }
             }
 
@@ -85,6 +90,7 @@ namespace Stalker
                 _ = new BoxCollider
                 {
                     Name = data[0],
+                    Material = (JsonAsset)_assets[data[0]],
                     StaticFlags = StaticFlags.FullyStatic,
                     Position = pose.Translation,
                     Orientation = pose.Orientation,
@@ -93,12 +99,37 @@ namespace Stalker
                 };
             }
 
+            // These thin physical surfaces are ray-query targets only and never stop the capsule.
+            var patches = new EmptyActor { Name = "Water and broken glass", Parent = scene };
+            foreach (var line in File.ReadLines(Path.Combine(_bake, "contacts.tsv")))
+            {
+                var f = line.Split('\t');
+                _ = new BoxCollider
+                {
+                    Name = f[0], Layer = 2, IsTrigger = true, StaticFlags = StaticFlags.FullyStatic,
+                    Material = (JsonAsset)_assets[f[0]],
+                    Position = new Vector3(Number(f[1]), Number(f[3]), Number(f[2])) * 100,
+                    Size = new Float3(Number(f[4]), .006f, Number(f[5])) * 100,
+                    Parent = patches,
+                };
+            }
+
             var play = scene.GetScript<Bootstrap>();
             play.LightFace = (FontAsset)_assets["Light"];
             play.MediumFace = (FontAsset)_assets["Semibold"];
             play.Reflector = (IESProfile)_assets["Reflector"];
             play.SwitchSound = (AudioClip)_assets["Switch"];
+            play.Wind = (AudioClip)_assets["Wind"];
+            play.Recorder = (AudioClip)_assets["Recorder"];
+            play.Steps = (from room in Enum.GetNames<Soundscape.Room>()
+                          from surface in Enum.GetNames<Soundscape.Surface>()
+                          from variation in Enumerable.Range(0, 4)
+                          select (AudioClip)_assets[$"Step{room}{surface}{variation}"]).ToArray();
+            play.Distant = new[] { "Drop0", "Drop1", "Drop2", "Steel0", "Steel1", "Plaster" }
+                .Select(s => (AudioClip)_assets["Distant" + s]).ToArray();
             play.View = scene.GetChild<Camera>();
+            play.Dust = (StaticModel)building.GetChild("FX_Motes");
+            play.Rays = (StaticModel)building.GetChild("FX_Transmission");
             play.View.Position = new Vector3(695, 168, 370);
             play.View.LookAt(new Vector3(-120, 183, -795));
             play.View.NearPlane = 4;
@@ -116,6 +147,22 @@ namespace Stalker
 
         private void CreateLighting(Scene scene, Bootstrap play)
         {
+            void Probe(string key, Vector3 position, float radius, float intensity)
+            {
+                _ = new EnvironmentProbe
+                {
+                    Name = key,
+                    CustomProbe = (CubeTexture)_assets[key],
+                    UpdateMode = EnvironmentProbe.ProbeUpdateMode.Manual,
+                    Position = position,
+                    Radius = radius,
+                    Brightness = intensity,
+                    BlendDistance = 205,
+                    Parent = scene,
+                };
+            }
+            Probe("FoyerProbe", new Vector3(0, 132, -85), 1620, 1.48f);
+            Probe("StallsProbe", new Vector3(0, 72, 2545), 1740, .6f);
             play.Sun = new DirectionalLight
             {
                 Name = "16.48 · sun through the mosaic",
@@ -231,8 +278,8 @@ namespace Stalker
             var bloom = BloomSettings.Default;
             bloom.OverrideFlags = BloomSettingsOverride.All;
             bloom.Enabled = true;
-            bloom.Intensity = .24f;
-            bloom.Threshold = 1.12f;
+            bloom.Intensity = .19f;
+            bloom.Threshold = 1.16f;
             play.Post.Bloom = bloom;
             var sensor = EyeAdaptationSettings.Default;
             sensor.OverrideFlags = EyeAdaptationSettingsOverride.All;
@@ -244,9 +291,9 @@ namespace Stalker
             play.Post.EyeAdaptation = sensor;
             var lens = CameraArtifactsSettings.Default;
             lens.OverrideFlags = CameraArtifactsSettingsOverride.All;
-            lens.GrainAmount = .012f;
+            lens.GrainAmount = .007f;
             lens.GrainParticleSize = 1.1f;
-            lens.ChromaticDistortion = .18f;
+            lens.ChromaticDistortion = .027f;
             lens.VignetteIntensity = .34f;
             play.Post.CameraArtifacts = lens;
             var reflections = ScreenSpaceReflectionsSettings.Default;

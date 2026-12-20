@@ -1,0 +1,11 @@
+{
+  "ID": "e238e35b18b950c5a7bd65fcc51e1638",
+  "TypeName": "FlaxEngine.PhysicalMaterial",
+  "EngineBuild": 7015,
+  "Data": {
+    "Tag": "Concrete",
+    "Friction": 0.8,
+    "Restitution": 0.02,
+    "Density": 2350
+  }
+}

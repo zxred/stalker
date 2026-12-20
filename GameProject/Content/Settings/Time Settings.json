@@ -1,0 +1,13 @@
+{
+  "ID": "2f400ce3171158e39f8d3ce937b0aafa",
+  "TypeName": "FlaxEditor.Content.Settings.TimeSettings",
+  "EngineBuild": 7015,
+  "Data": {
+    "UpdateFPS": 120,
+    "PhysicsFPS": 60,
+    "DrawFPS": 120,
+    "MaxUpdateDeltaTime": 0.1,
+    "UnfocusedMaxFPS": 24,
+    "UnfocusedPause": true
+  }
+}

@@ -18,13 +18,22 @@ namespace Stalker
             ["brass"] = ("steel", "1.37, .98, .36"),
             ["cloth"] = ("plaster", ".052, .042, .055"),
             ["screen"] = ("plaster", "1.35, 1.29, 1.13"),
-            ["splinter"] = ("wood", "1.67, 1.49, 1.24"),
         };
 
         private void CreateMaterials()
         {
             foreach (var name in _assets.Where(p => p.Value is Material).Select(p => p.Key).ToArray())
             {
+                switch (name)
+                {
+                    case "floor": MakeFloor(); continue;
+                    case "chip": MakeChip(); continue;
+                    case "shaft": MakeShaft(); continue;
+                    case "airborne": MakeMotes(); continue;
+                    case "blue": case "plaster": case "moss": case "concrete":
+                        MakeWall(name);
+                        continue;
+                }
                 if (name == "lens")
                 {
                     MakeLens();
@@ -48,13 +57,13 @@ namespace Stalker
                 var albedo = graph.Texture(_assets[source + "_D"], false, 0);
                 if (name == "birch")
                 {
-                    var sky = graph.Code("Output0 = Input0 * 3.8;");
+                    var sky = graph.Code("Output0 = Input0 * 2.3;");
                     Surface.Wire(albedo, 1, sky, 0);
                     graph.Output(sky, 8, 3);
                 }
                 else
                 {
-                    var mix = graph.Code("Output0 = float4(Input0.rgb * Input1.rrr * float3(" + tint + "), 1);");
+                    var mix = graph.Code("Output0 = float4(Input0.rgb * max(.13, Input1.r) * float3(" + tint + "), 1);");
                     Surface.Wire(albedo, 1, mix, 0);
                     Surface.Wire(graph.Node(1, 12, -420, -65), 0, mix, 1);
                     graph.Output(mix, 8, 1);
@@ -82,8 +91,9 @@ namespace Stalker
             using var graph = NewMaterial("glass", info);
             var dye = graph.Code(@"
 float etched = saturate(Input1.g * .86 + .38);
-Output0 = float4(Input0.rgb * (1.3 + etched * 1.8), 1);
-Output1 = (.89 - .19 * etched).xxxx;");
+float3 enamel = Input0.rgb * (.62 + .38 * Input0.rgb);
+Output0 = float4(enamel * (.67 + etched * 1.56), 1);
+Output1 = (.972 - .083 * etched).xxxx;");
             Surface.Wire(graph.Node(1, 12, -530, -450), 0, dye, 0);
             Surface.Wire(graph.Texture(_assets["concrete_D"], false, 0), 1, dye, 1);
             graph.Output(dye, 8, 3);
@@ -110,9 +120,23 @@ Output1 = (fade * (1 - .16*r)).xxxx;", -720);
             Surface.Wire(graph.Node(1, 6, -1010, -250), 1, lens, 0);
             var capture = graph.Node(5, 7, -230, -420);
             Surface.Wire(lens, 8, capture, 0);
-            var composite = graph.Code("Output0 = float4(Input0.rgb * Input1.x, 1);", -120, -120);
+            // Lens coating separates wavelengths at the two weak rings in the IES profile.
+            // Use the lagged light axis in camera space, so the fringe doesn't stick to screen centre.
+            var cone = graph.Parameter("Beam", "5aebda48-03b8-4ed8-bd05-df39a17b36f7", new Float4(0,0,0,1.77778f), -459,281);
+            var composite = graph.Code(@"
+float2 xy = Input2.xy*2-1;
+float3 dir = normalize(float3(xy.x*1.19175,-xy.y*1.19175/max(1,Input3.w),1));
+float k = dot(dir,Input3.xyz);
+float red = 1-smoothstep(.0008,.0043,abs(k-.953));
+float blue = 1-smoothstep(.0008,.0043,abs(k-.956));
+float outside = 1-smoothstep(.001,.005,abs(k-.927));
+float3 separation = float3(red,-.42*(red+blue),blue+outside*.38);
+float3 corrected = Input0.rgb * (1+separation*.112);
+Output0 = float4(corrected * Input1.x, 1);", -120, -120);
             Surface.Wire(capture, 1, composite, 0);
             Surface.Wire(lens, 9, composite, 1);
+            Surface.Wire(lens, 8, composite, 2);
+            Surface.Wire(cone, 0, composite, 3);
             graph.Output(composite, 8, 3);
             graph.Commit();
         }

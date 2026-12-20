@@ -1,0 +1,11 @@
+{
+  "ID": "0f2d9b8e5efa50e7b09ad66f1c68537b",
+  "TypeName": "FlaxEngine.PhysicalMaterial",
+  "EngineBuild": 7015,
+  "Data": {
+    "Tag": "Water",
+    "Friction": 0.28,
+    "Restitution": 0.02,
+    "Density": 1000
+  }
+}

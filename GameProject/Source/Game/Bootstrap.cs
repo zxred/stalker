@@ -10,10 +10,18 @@ namespace Stalker
         public FontAsset LightFace;
         /// <summary>Recorder status and control legends.</summary>
         public FontAsset MediumFace;
-        /// <summary>Measured-angle distribution of the simulated LED reflector.</summary>
+        /// <summary>Angular distribution of the simulated LED reflector.</summary>
         public IESProfile Reflector;
         /// <summary>Mechanical detent of the flashlight switch.</summary>
         public AudioClip SwitchSound;
+        /// <summary>Ordered by room, physical surface, then shoe strike.</summary>
+        public AudioClip[] Steps;
+        /// <summary>Drops, acoustic baffles and loose wall plaster.</summary>
+        public AudioClip[] Distant;
+        /// <summary>Seamless wind loop at the broken windows.</summary>
+        public AudioClip Wind;
+        /// <summary>Low recorder noise.</summary>
+        public AudioClip Recorder;
         /// <summary>The same camera travels through the title and gameplay.</summary>
         public Camera View;
         /// <summary>Low sun outside the coloured south facade.</summary>
@@ -22,9 +30,15 @@ namespace Stalker
         public ExponentialHeightFog Mist;
         /// <summary>Recorder lens, exposure and lighting settings.</summary>
         public PostFxVolume Post;
+        /// <summary>Batch of wind-driven plaster motes and spores.</summary>
+        public StaticModel Dust;
+        /// <summary>Light scattered at the broken windows and projection ports.</summary>
+        public StaticModel Rays;
 
         internal RecorderSettings Options { get; private set; }
         internal BodyCamera Rig { get; private set; }
+        internal Soundscape Sound { get; private set; }
+        internal LampOptics Optics { get; private set; }
         internal bool Started { get; private set; }
         internal bool Testing { get; private set; }
         internal float Clock { get; private set; }
@@ -42,10 +56,12 @@ namespace Stalker
             try
             {
                 _instances = Actor.GetChild<Foliage>();
-                if (!View || !LightFace || !MediumFace || !Sun || !Reflector || !SwitchSound || !Post || !Mist || !_instances)
+                if (!View || !LightFace || !MediumFace || !Sun || !Reflector || !SwitchSound || !Post || !Mist || !_instances || !Dust || !Rays)
                     throw new InvalidOperationException("The level is missing recorder references.");
                 Options = new RecorderSettings(this, _instances);
                 Rig = new BodyCamera(this);
+                Sound = new Soundscape(this);
+                Optics = new LampOptics(this);
                 if (!Engine.IsHeadless)
                 {
                     var canvas = new UICanvas { Name = "Recorder", RenderMode = CanvasRenderMode.ScreenSpace, Parent = Actor };
@@ -53,7 +69,7 @@ namespace Stalker
                     ShowMenu();
                 }
                 TitleShot();
-                Debug.Log($"Prometheus: {_instances.InstancesCount} instances, {_instances.FoliageTypesCount} batches");
+                Debug.Log($"Prometheus: {_instances.InstancesCount} instances, {_instances.FoliageTypesCount} instance types");
                 Debug.Log("Stalker: bootstrap ready");
             }
             catch (Exception ex)
@@ -140,6 +156,7 @@ namespace Stalker
                 return;
             }
 
+            Sound.Update(dt);
             var size = Screen.Size;
             float aspect = size.Y > 0 ? size.X / (float)size.Y : 16f / 9;
             if (MathF.Abs(aspect - _aspect) > .001f)
@@ -162,6 +179,7 @@ namespace Stalker
                 Rig.InputStep(dt, Options.Sensitivity, _skipMouse);
                 _skipMouse = false;
             }
+            Optics.Update(_aspect);
         }
 
         /// <inheritdoc />
@@ -173,6 +191,7 @@ namespace Stalker
                 Screen.CursorVisible = true;
             }
             _overlay?.Dispose();
+            Optics?.Dispose();
         }
     }
 }

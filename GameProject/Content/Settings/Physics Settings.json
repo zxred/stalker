@@ -1,0 +1,12 @@
+{
+  "ID": "d692e2afe02f53c18757c6e4140c85fc",
+  "TypeName": "FlaxEditor.Content.Settings.PhysicsSettings",
+  "EngineBuild": 7015,
+  "Data": {
+    "Gravity": {
+      "X": 0,
+      "Y": -981,
+      "Z": 0
+    }
+  }
+}

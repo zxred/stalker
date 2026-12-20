@@ -97,6 +97,8 @@ namespace Stalker
             _game.Sun.ShadowsDistance = Profile switch { 0 => 2550, 1 => 3800, 2 => 4900, _ => 5600 };
             _game.Sun.CascadeCount = Profile switch { 0 => 2, 3 => 4, _ => 3 };
             _game.Mist.VolumetricFogEnable = Profile >= 1;
+            _game.Rays.IsActive = Profile > 0;
+            _game.Dust.IsActive = Profile > 0;
             _game.Mist.VolumetricFogDistance = Profile switch { 0 => 1600, 1 => 2250, 2 => 2950, _ => 3600 };
             var gi = _game.Post.GlobalIllumination;
             gi.Mode = Profile == 0 ? GlobalIlluminationMode.None : GlobalIlluminationMode.DDGI;

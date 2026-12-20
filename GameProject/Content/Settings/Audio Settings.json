@@ -1,0 +1,11 @@
+{
+  "ID": "f5edfb106da754f786f9bd76e3e0b5e0",
+  "TypeName": "FlaxEditor.Content.Settings.AudioSettings",
+  "EngineBuild": 7015,
+  "Data": {
+    "DisableAudio": false,
+    "MuteOnFocusLoss": true,
+    "EnableHRTF": false,
+    "DopplerFactor": 0.25
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "ID": "a0eada2581c351c2b6fd3c81759f9494",
+  "TypeName": "FlaxEditor.Content.Settings.LayersAndTagsSettings",
+  "EngineBuild": 7015,
+  "Data": {
+    "Tags": [
+      "Concrete",
+      "Water",
+      "Glass",
+      "Wood"
+    ],
+    "Layers": [
+      "Architecture",
+      "Visitor",
+      "Surface",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ]
+  }
+}

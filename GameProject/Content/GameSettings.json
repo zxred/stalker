@@ -7,6 +7,16 @@
     "CompanyName": "zxred",
     "FirstScene": "67f5512cd14f5f99886d007245efdff0",
     "NoSplashScreen": true,
-    "GameCooking": "9240af6a07cd562bbe7d9243e3f33682"
+    "GameCooking": "9240af6a07cd562bbe7d9243e3f33682",
+    "Time": "2f400ce3171158e39f8d3ce937b0aafa",
+    "Audio": "f5edfb106da754f786f9bd76e3e0b5e0",
+    "LayersAndTags": "a0eada2581c351c2b6fd3c81759f9494",
+    "Physics": "d692e2afe02f53c18757c6e4140c85fc",
+    "Input": "b5e1467cd64b5790bf1eb543c72d55e9",
+    "Graphics": "6e4186ea0ed35ae096dd1d0bbd16acd3",
+    "Streaming": "2feec9db98b15707bd7bf456054c2e3e",
+    "Network": "1e247ed8d2c35ad8815fc37cad745c0e",
+    "Navigation": "eb0f0d4ef9f5501988ad285e93b904a5",
+    "Localization": "2474ccc902985e61a7cbb9d8ceab1b83"
   }
 }
