@@ -4,6 +4,7 @@
   "EngineBuild": 6910,
   "Data": {
     "OutputName": "GameProject",
+    "AdditionalAssetFolders": ["Content/Prometheus/Media"],
     "Presets": [
       {
         "Name": "Release",

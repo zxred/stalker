@@ -5,3 +5,5 @@
 *.flax filter=lfs diff=lfs merge=lfs -text
 *.pak filter=lfs diff=lfs merge=lfs -text
 FlaxEditor filter=lfs diff=lfs merge=lfs -text
+# The project's own small imported assets are part of the checkout.
+GameProject/Content/Prometheus/**/*.flax -filter -diff -merge -text
