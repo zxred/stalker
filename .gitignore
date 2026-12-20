@@ -1,0 +1,26 @@
+/GameProject/Cache/
+/GameProject/Intermediate/
+/GameProject/Output/
+/GameProject/Logs/
+/GameProject/.vs/
+/GameProject/.idea/
+/BuildTest/
+/.local-tools/
+/.flax-stage/
+# Generated editor workspace/build products (strictly inside the game project).
+/GameProject/Binaries/
+/GameProject/.vscode/
+/GameProject/GameProject.code-workspace
+/GameProject/GameProject.slnx
+/GameProject/GameProject.sln
+/GameProject/GameProject.slnx.DotSettings.user
+/GameProject/omnisharp.json
+/GameProject/Source/Game.csproj
+/GameProject/Source/Game.Gen.cs
+/GameProject/Source/Properties/launchSettings.json
+
+# Official Flax binaries and downloaded archives stay out of public Git.
+/engine/
+/FlaxEditor*.zip
+/Editor.zip
+/Windows.zip
