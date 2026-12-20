@@ -24,3 +24,4 @@
 /FlaxEditor*.zip
 /Editor.zip
 /Windows.zip
+__pycache__/

@@ -1,0 +1,31 @@
+{
+  "ID": "67f5512cd14f5f99886d007245efdff0",
+  "TypeName": "FlaxEngine.SceneAsset",
+  "EngineBuild": 6910,
+  "Data": [
+    {
+      "ID": "67f5512cd14f5f99886d007245efdff0",
+      "TypeName": "FlaxEngine.Scene",
+      "Name": "Main"
+    },
+    {
+      "ID": "52567d61693c5cf0b0e926fe0c61acfb",
+      "TypeName": "FlaxEngine.Camera",
+      "ParentID": "67f5512cd14f5f99886d007245efdff0",
+      "Name": "Main camera",
+      "Transform": {
+        "Translation": {
+          "X": 0,
+          "Y": 160,
+          "Z": -300
+        }
+      }
+    },
+    {
+      "ID": "21d84b04a4ae57c688c0745aa55aca91",
+      "TypeName": "Stalker.Bootstrap",
+      "ParentID": "67f5512cd14f5f99886d007245efdff0",
+      "V": {}
+    }
+  ]
+}
