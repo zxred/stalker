@@ -1,0 +1,12 @@
+{
+  "ID": "f809c604b12752b8b7cadc7032c7c22a",
+  "TypeName": "FlaxEditor.Content.Settings.GameSettings",
+  "EngineBuild": 6910,
+  "Data": {
+    "ProductName": "Stalker Prototype",
+    "CompanyName": "zxred",
+    "FirstScene": "67f5512cd14f5f99886d007245efdff0",
+    "NoSplashScreen": true,
+    "GameCooking": "9240af6a07cd562bbe7d9243e3f33682"
+  }
+}
