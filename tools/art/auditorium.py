@@ -45,7 +45,7 @@ def actors(site):
             b.box((x,y+.47,h-.089),(.204,.074,.052),"porcelain",.013,color=.57)
     for i in range(13):
         x,y = rng.choice((-1,1))*rng.uniform(1.11,7.92), rng.uniform(31.5,33.51)
-        site.put("Seat"+str(i%6),(x,y,BOTTOM+.312),(rng.uniform(-108,-72),rng.uniform(-12,12),rng.uniform(-178,178)),distance=31)
+        site.rest("Seat"+str(i%6),(x,y,BOTTOM),(rng.uniform(-108,-72),rng.uniform(-12,12),rng.uniform(-178,178)),distance=31)
 
     for x,side in [(-11,1),(11,-1)]:
         # Thin side walls have their own culling boxes and SDF grids. The position of
@@ -95,8 +95,37 @@ def bench_collider(site, xs, y, h):
     site.collider(((max(xs)+min(xs))*.5,y-.027,h+.364),(max(xs)-min(xs)+.535,.466,.72),"Wood")
 
 
+def fallen_panel(site, seats, x, y, angle):
+    """Lower the underside until it touches a tread, stage or surviving seat."""
+    q = rotation(angle)
+    normal = q @ Vector((0, 0, 1))
+    inv = q.inverted()
+    height = -100
+    for i in range(13):
+        for j in range(25):
+            corner = q @ Vector((.588*(i/12-.5), 1.17*(j/24-.5), -.013))
+            depth = y + corner.y
+            floor = STAGE if depth > 35.14 else -.17*max(0,min(16,int(depth-14)))
+            height = max(height, floor-corner.z)
+    for key, centre, orient in seats:
+        if abs(centre.x-x)>1.65 or abs(centre.y-y)>1.65:
+            continue
+        # A seat vertex v supports the panel when dot(n, v-origin) = -0.013.
+        for vertex in site.batches[key].points:
+            p = centre + orient @ vertex
+            dx, dy = p.x-x, p.y-y
+            rise = (.013 + normal.x*dx + normal.y*dy)/normal.z
+            if p.z+rise > height:
+                local = inv @ Vector((dx, dy, -rise))
+                if abs(local.x) <= .294 and abs(local.y) <= .585:
+                    height = p.z + rise
+    site.put("Panel", (x,y,height), q, distance=38)
+
+
 def ceiling(site):
     b = site.batch("Rigging")
+    seats = [(key,Vector(pos),rotation(angles)) for key,pos,angles,_,_ in site.instances
+             if key.startswith("Prop_Seat")]
     for j in range(8):
         y = 11.47+3.957*j
         for z in (8.57,7.726):
@@ -117,14 +146,10 @@ def ceiling(site):
             r = min(((x-a)/w)**2+((y-bb)/d)**2 for a,bb,w,d in [(-4.3,19.65,4.86,3.815),(3.4,26.26,5.8,4.76),(-2.87,34.13,3.14,2.26)])
             if r < rng.uniform(.44,1.065) or rng.random()<.092:
                 if rng.random()<.21:
-                    stage_h = STAGE if y>35.14 else -.17*max(0,min(16,int(y-14)))
                     if abs(x) < .94 or abs(x)>7.91:
                         continue
-                    seat_h = .831 if 15.13<y<31 else .02
-                    if r<.52 and 15.13<y<31:
-                        seat_h *= .42
-                    site.put("Panel",(x,y,stage_h+seat_h+rng.uniform(.028,.22)),
-                             (rng.uniform(-21,22),rng.uniform(-16,17),rng.uniform(-72,72)),distance=38)
+                    tilt = rng.uniform(.28,1) if r<.52 else rng.uniform(.12,.83)
+                    fallen_panel(site, seats, x,y,(rng.uniform(-21,22)*tilt,rng.uniform(-16,17)*tilt,rng.uniform(-72,72)))
                 continue
             drop = r < 1.48 or rng.random()<.045
             rot = (rng.uniform(14,79)*rng.choice([-1,1]),rng.uniform(-38,38),rng.uniform(-17,17)) if drop else (rng.uniform(-.72,.72),rng.uniform(-.94,.94),0)

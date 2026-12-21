@@ -50,13 +50,13 @@ def surfaces():
 def lettering():
     # Physical lettering, not UI. Leave abrasion and old paint showing through.
     rng = np.random.default_rng(1986)
-    numbers = Image.new("RGB", (768, 512), (87, 54, 29))
+    numbers = Image.new("RGB", (1024, 512), (87, 54, 29))
     stamps = ImageDraw.Draw(numbers)
     for i, label in enumerate(["12", "8", "17", "24", "3", "21"]):
-        x, y = 256 * (i % 3), 256 * (i // 3)
-        stamps.text((x + 128, y + 120), label, font=ImageFont.truetype(str(SANS / "OpenSans-Bold.ttf"), 151),
+        x, y = round(1024 * (i % 3) / 3), 256 * (i // 3)
+        stamps.text((x + 171, y + 120), label, font=ImageFont.truetype(str(SANS / "OpenSans-Bold.ttf"), 151),
                     fill=(236, 228, 202), anchor="mm")
-    save(np.asarray(numbers) * rng.normal(.89, .14, (512, 768, 1)), "numbers_D")
+    save(np.asarray(numbers) * rng.normal(.89, .14, (512, 1024, 1)), "numbers_D")
     labels = ["КАССА", "ВЫХОД", "КИНОЗАЛ", "АППАРАТНАЯ", "ПРОМЕТЕЙ", "ВХОД", "СЕАНСЫ", "220 В"]
     plate = Image.new("RGB", (1024, 1024))
     draw = ImageDraw.Draw(plate)

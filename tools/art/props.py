@@ -128,6 +128,7 @@ def projector(site):
 def house(site):
     brick = site.batch("Prop_BrickFace")
     brick.box((0,0,0), (.254,.081,.078), "clay", .007, color=.8)
+    site.lod(brick).box((0,0,0),(.254,.081,.078),"clay", color=.8)
     rubble = site.batch("Prop_Rubble")
     rng = random.Random(1430)
     bm = bmesh.new()
@@ -142,6 +143,14 @@ def house(site):
                 [tuple(v.index for v in f.verts) for f in bm.faces], "plaster", .69)
     bm.free()
 
+    for subdivisions in (2,1):
+        sphere = bmesh.new()
+        bmesh.ops.create_icosphere(sphere, subdivisions=subdivisions, radius=1)
+        sphere.verts.index_update()
+        points = [Vector((min(.111,v.co.x*.157), v.co.y*.092, max(0,v.co.z*.077+.048))) for v in sphere.verts]
+        site.lod(rubble).mesh(points, [tuple(v.index for v in f.verts) for f in sphere.faces], "plaster", .69)
+        sphere.free()
+
     panel = site.batch("Prop_Panel")
     panel.box((0,0,0), (.588, 1.17, .026), "aluminium", .006, color=.76)
     for x in (-.289,.289):
@@ -151,6 +160,12 @@ def house(site):
     for j in range(7):
         x = -.204+j*.068
         panel.box((x,0,-.014),(.002,1.11,.002),"dark")
+    # The long folds matter more than the subpixel perforations at 8 m and beyond.
+    mid = site.lod(panel)
+    mid.box((0,0,0),(.588,1.17,.026),"aluminium",color=.76)
+    for x in (-.289,.289):
+        mid.box((x,0,.034),(.011,1.161,.052),"steel",color=.62)
+    site.lod(panel).box((0,0,.008),(.588,1.17,.042),"aluminium",color=.76)
     tube = site.batch("Prop_Lamp")
     tube.box((0,0,0), (1.29,.278,.068), "steel", .012)
     for y in (-.059, .059):
@@ -185,6 +200,10 @@ def house(site):
             u, v = j/6, (j+1)/6
             uv = [((i%2+a)/2, (1-i//2+b)/2) for a,b in [(0,u),(1,u),(1,v),(0,v)]]
             paper.panel([corner(0,u), corner(1,u), corner(1,v), corner(0,v)],"notice",.86,uv)
+        flat = site.lod(paper)
+        for lo,hi in ((0,.7),(.7,1)):
+            uv = [((i%2+a)/2, (1-i//2+b)/2) for a,b in [(0,lo),(1,lo),(1,hi),(0,hi)]]
+            flat.panel([corner(0,lo),corner(1,lo),corner(1,hi),corner(0,hi)],"notice",.86,uv)
     board = site.batch("Prop_Plank")
     board.box((0,0,0), (.129,1.43,.034), "wood", .006, color=.71)
     for y in (-.602, .607):

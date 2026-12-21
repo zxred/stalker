@@ -55,6 +55,28 @@ namespace Stalker
                         entries[i].ShadowsMode = ShadowsCastingMode.None;
                     shell.Entries = entries;
                 }
+                if (pair.Key == "Facade_Glass")
+                {
+                    // The forward glass shader cannot cast coloured shadows in the
+                    // deferred light pass. Reuse its exact triangles in the shadow
+                    // map only. Broken cells admit full sunlight, the low-energy
+                    // coloured transmission is added by the floor material.
+                    var shade = new StaticModel
+                    {
+                        Name = "Surviving panes · sun occlusion",
+                        Model = shell.Model,
+                        DrawModes = DrawPass.Depth,
+                        StaticFlags = StaticFlags.FullyStatic,
+                        Parent = building,
+                    };
+                    var panes = shade.Entries;
+                    for (int i = 0; i < panes.Length; i++)
+                    {
+                        panes[i].Material = (Material)_assets["cloth"]; // opaque and two-sided
+                        panes[i].ShadowsMode = ShadowsCastingMode.All;
+                    }
+                    shade.Entries = panes;
+                }
                 if (pair.Key.StartsWith("FX_"))
                 {
                     shell.DrawModes = DrawPass.Forward;
@@ -73,8 +95,12 @@ namespace Stalker
                 type.CullDistance = group.Max(r => Number(r[1]));
                 type.CullDistanceRandomRange = Math.Min(120, type.CullDistance * .04f);
                 type.UseDensityScaling = false;
-                if (group.Key.StartsWith("Prop_Notice") || group.Key.StartsWith("Prop_Glass"))
+                bool small = group.Key.StartsWith("Prop_Notice") || group.Key.StartsWith("Prop_Glass");
+                bool backed = group.Key == "Prop_BrickFace"; // solid wall underneath
+                if (small || backed || group.Key.StartsWith("Prop_Spall"))
                     type.ShadowsMode = ShadowsCastingMode.None;
+                if (small || backed || type.CullDistance <= 2300)
+                    type.DrawModes &= ~(DrawPass.GlobalSDF | DrawPass.GlobalSurfaceAtlas | DrawPass.MotionVectors);
                 foreach (var entry in group)
                 {
                     var instance = new FoliageInstance { Type = (ushort)index, Transform = ReadPose(entry, 2) };
@@ -161,7 +187,7 @@ namespace Stalker
                     Parent = scene,
                 };
             }
-            Probe("FoyerProbe", new Vector3(0, 132, -85), 1620, 1.48f);
+            Probe("FoyerProbe", new Vector3(0, 132, -85), 1620, .87f);
             Probe("StallsProbe", new Vector3(0, 72, 2545), 1740, .6f);
             play.Sun = new DirectionalLight
             {
@@ -169,8 +195,8 @@ namespace Stalker
                 Orientation = Quaternion.LookRotation(new Float3(.34f, -.37f, 1).Normalized),
                 Position = new Vector3(-340, 480, -810),
                 Color = new Color(1f, .773f, .49f, 1),
-                Brightness = 17.5f,
-                SourceAngle = .64f,
+                Brightness = 7.8f,
+                SourceAngle = .59f,
                 ShadowsMode = ShadowsCastingMode.All,
                 ShadowsDistance = 5200,
                 ShadowsFadeDistance = 450,
@@ -195,8 +221,9 @@ namespace Stalker
             {
                 Name = "Open sky · foyer",
                 Mode = SkyLight.Modes.CustomTexture,
-                AdditiveColor = new Color(.26f, .348f, .405f, 1),
-                Brightness = .62f,
+                CustomTexture = (CubeTexture)_assets["FoyerProbe"],
+                AdditiveColor = new Color(.06f, .085f, .122f, 1),
+                Brightness = .39f,
                 Position = new Vector3(0, 70, -565),
                 Radius = 1690,
                 Parent = scene,
@@ -205,8 +232,9 @@ namespace Stalker
             {
                 Name = "Auditorium · roof gaps",
                 Mode = SkyLight.Modes.CustomTexture,
-                AdditiveColor = new Color(.039f, .066f, .091f, 1),
-                Brightness = .37f,
+                CustomTexture = (CubeTexture)_assets["StallsProbe"],
+                AdditiveColor = new Color(.046f, .074f, .102f, 1),
+                Brightness = .55f,
                 Position = new Vector3(-130, 185, 2945),
                 Radius = 1930,
                 Parent = scene,
@@ -227,14 +255,16 @@ namespace Stalker
                     ShadowsMode = ShadowsCastingMode.None,
                     VolumetricScatteringIntensity = .035f,
                     IndirectLightingIntensity = .12f,
-                    SourceRadius = 85,
+                    // Diffuse bounce has no visible bulb to be reflected by the water.
+                    SourceRadius = 24,
+                    MinRoughness = .75f,
                     ViewDistance = 4000,
                     Parent = scene,
                 };
             }
-            Spill("Courtyard · west", new Vector3(-697, 269, -565), new Color(.68f, .8f, 1, 1), 2.26f, 1030);
-            Spill("Courtyard · east", new Vector3(580, 252, -519), new Color(1, .84f, .65f, 1), 2.4f, 1095);
-            Spill("Mosaic · bounce", new Vector3(-55, 74, 88), new Color(.79f, .89f, 1, 1), .92f, 913);
+            Spill("Courtyard · west", new Vector3(-697, 269, -565), new Color(.64f, .8f, 1, 1), .48f, 940);
+            Spill("Courtyard · east", new Vector3(580, 252, -519), new Color(1, .84f, .65f, 1), .63f, 1000);
+            Spill("Mosaic · bounce", new Vector3(-55, 110, 88), new Color(.79f, .89f, 1, 1), .18f, 810);
             foreach (int side in new[] { -1, 1 })
                 Spill("Spill into stalls", new Vector3(side * 891, 161, 984), new Color(.83f, .89f, 1, 1), .63f, 615);
             Spill("Torn roof · stalls", new Vector3(365, 402, 2550), new Color(.52f, .72f, .92f, 1), .54f, 1190);
@@ -278,23 +308,27 @@ namespace Stalker
             var bloom = BloomSettings.Default;
             bloom.OverrideFlags = BloomSettingsOverride.All;
             bloom.Enabled = true;
-            bloom.Intensity = .19f;
-            bloom.Threshold = 1.16f;
+            bloom.Intensity = .115f;
+            bloom.Threshold = 1.35f;
             play.Post.Bloom = bloom;
             var sensor = EyeAdaptationSettings.Default;
             sensor.OverrideFlags = EyeAdaptationSettingsOverride.All;
             sensor.Mode = EyeAdaptationMode.AutomaticHistogram;
-            sensor.MinBrightness = .092f;
-            sensor.MaxBrightness = 2.4f;
+            // Meter above the shadows, leaving room for highlights at the broken windows.
+            sensor.HistogramLowPercent = 61;
+            sensor.HistogramHighPercent = 85;
+            sensor.MinBrightness = .069f;
+            sensor.MaxBrightness = 1.5f;
+            sensor.PostExposure = -.18f;
             sensor.SpeedUp = 3.8f;
             sensor.SpeedDown = 1.55f;
             play.Post.EyeAdaptation = sensor;
             var lens = CameraArtifactsSettings.Default;
             lens.OverrideFlags = CameraArtifactsSettingsOverride.All;
-            lens.GrainAmount = .007f;
+            lens.GrainAmount = .005f;
             lens.GrainParticleSize = 1.1f;
-            lens.ChromaticDistortion = .027f;
-            lens.VignetteIntensity = .34f;
+            lens.ChromaticDistortion = .009f;
+            lens.VignetteIntensity = .245f;
             play.Post.CameraArtifacts = lens;
             var reflections = ScreenSpaceReflectionsSettings.Default;
             reflections.OverrideFlags = ScreenSpaceReflectionsSettingsOverride.All;

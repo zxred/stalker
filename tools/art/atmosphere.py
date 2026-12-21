@@ -2,6 +2,8 @@
 from math import sin, cos, tau, pi, sqrt
 from random import Random
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from geometry import rotation
 from mosaic import FRONT, SILL, GLASS_FIELDS, GLASS_W, GLASS_H, NX, NZ, glass_map
 
 
@@ -17,8 +19,34 @@ def splinters(site):
                      (rng.uniform(-4,4),rng.uniform(-3,3),theta*180/pi),size,12)
 
 
+def mortar(site):
+    """A low irregular bed of aggregate with the same surface used for contact tests."""
+    core = site.batch("Prop_Mortar")
+    for batch, rings, sides in ((core, 9, 41), (site.lod(core), 5, 23), (site.lod(core), 3, 12)):
+        points = [Vector((0,0,.209))]
+        faces = []
+        colors = [.44]
+        for ring in range(1, rings+1):
+            t = ring/rings
+            start = len(points)
+            for i in range(sides):
+                a = tau*i/sides
+                radius = t*(1+.139*sin(3*a)+.11*sin(7*a+.25))
+                h = .217*(1-t**1.34)**2 + .019*sin(11*a+ring)*sin(t*pi) - .009
+                points.append(Vector((radius*.95*cos(a),radius*.61*sin(a),h)))
+                colors.append(.47+.17*cos(5*a+ring*.92))
+                k, j = start+i, start+(i+1)%sides
+                if ring == 1:
+                    faces.append((0,k,j))
+                else:
+                    faces.extend(((k-sides,k,j),(k-sides,j,j-sides)))
+        batch.mesh(points, faces, "moss", [(v,v,v,1) for v in colors])
+    return BVHTree.FromPolygons(core.points, core.faces, all_triangles=True)
+
+
 def detritus(site):
     rng = Random(200707)
+    aggregate = mortar(site)
     # Plaster comes off a wall in irregular layered sheets with fresh mortar along the break.
     for index in range(3):
         peel = site.batch("Prop_Spall"+str(index))
@@ -34,6 +62,13 @@ def detritus(site):
             peel.panel([(0,0,.048),rim[j],rim[k]],mat,.83)
             peel.panel([q,ring[k],rim[k],rim[j]],"concrete",rng.uniform(.6,.95))
             peel.panel([(0,0,.002),ring[k],q],"concrete",.67)
+        for stride in (2, 4):
+            chunk = site.lod(peel)
+            ids = list(range(0,len(ring),stride))
+            for j,k in zip(ids,ids[1:]+ids[:1]):
+                chunk.panel([(0,0,.048),rim[j],rim[k]],mat,.83)
+                chunk.panel([ring[j],ring[k],rim[k],rim[j]],"concrete",.71)
+                chunk.panel([(0,0,.002),ring[k],ring[j]],"concrete",.67)
     # Separate piles leave the central aisle, stair treads and cash desk entrance navigable.
     clusters = [(-12.2, -3.1,0),(-10.52,2.1,0),(-5.03,1.93,0),(2.64,-3.66,0),
                 (9.67,-4.26,0),(12.97,1.1,0),(10.47,3.54,0),(1.04,5.04,0),
@@ -43,6 +78,7 @@ def detritus(site):
                 (3.16,31.89,-2.72),(-6.07,36.29,-1.78),(6.9,37.4,-1.78),
                 (4.38,11.49,3.36),(-5.39,12.21,3.36)]
     for cx,cz,h in clusters:
+        site.put("Mortar",(cx,cz,h),distance=23)
         # A core of masonry, smaller pebbles, then progressively finer dust and scraps.
         for j in range(48):
             theta = rng.uniform(-pi,pi)
@@ -55,15 +91,24 @@ def detritus(site):
             if x*x>13.7**2 or z < -7.52 or (h == 0 and cz <= 5.1 and z>5.52):
                 continue
             size = rng.uniform(.41,1.12)*(1.12 - radius*.34)
-            lift = (max(0, .92-radius)**2)*rng.uniform(.08,.38)
+            tilt = rng.uniform(.12,.67)
             kind = rng.choice(["Rubble","Rubble","Rubble","BrickFace","rock_07","Spall"+str(j%3)])
             if j % 11 == 0:
                 kind = rng.choice(["namaqualand_stones_01","bark_debris_01","can_rusted"])
             if j < 5:
                 kind = "rock_07"
-            if kind == "BrickFace":
-                lift += .041*size
-            site.put(kind,(x,z,h+.003+lift),(rng.uniform(-14,14),rng.uniform(-13,13),rng.uniform(-180,180)),size,19)
+            angle = rotation((rng.uniform(-14,14)*tilt,rng.uniform(-13,13)*tilt,rng.uniform(-180,180)))
+            if radius > 1.5:
+                site.rest(kind,(x,z,h),angle,size,19)
+                continue
+            lift = -1
+            for vertex in site.batches["Prop_"+kind].points:
+                v = angle @ vertex * size
+                if .23 - v.z <= lift:
+                    continue
+                contact = aggregate.ray_cast((x-cx+v.x,z-cz+v.y,1),(0,0,-1),1)[0]
+                lift = max(lift, (contact.z if contact else 0)-v.z)
+            site.put(kind,(x,z,h+lift),angle,size,19)
         for i in range(5):
             site.put("Notice"+str(rng.randrange(4)),(cx+rng.uniform(-.87,.87),cz+rng.uniform(-.41,.41),h+.009+i*.002),
                      (rng.uniform(-3,3),0,rng.uniform(-175,175)),rng.uniform(.61,1.16),16)
@@ -74,7 +119,7 @@ def detritus(site):
                 x = side*rng.uniform(8.99,10.48)
                 y = 15.18 + j + rng.random()*.63
                 key = rng.choice(["Rubble", "Rubble", "Spall1", "Spall0", "rock_07", "Notice2", "Notice1"])
-                site.put(key,(x,y,height+.005),(0,0,rng.uniform(-180,180)),rng.uniform(.26,.86),15)
+                site.rest(key,(x,y,height+.002),(0,0,rng.uniform(-180,180)),rng.uniform(.26,.86),15)
 
 
 def shafts(site):

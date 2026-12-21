@@ -2,6 +2,12 @@
 
 Заброшенный кинотеатр в Припяти. Сцена и программные материалы созданы для проекта [zxred/stalker](https://github.com/zxred/stalker). Проект использует [Flax Engine](https://flaxengine.com/) и Blender 4.3.2.
 
+Prometheus uses the Flax Engine
+
+Flax Engine, Copyright 2012 – 2026, Wojciech Figat. All rights reserved.
+
+Сборка включает исполняемую среду .NET. Условия и уведомления поставщика находятся в `Dotnet/LICENSE.TXT` и `Dotnet/THIRD-PARTY-NOTICES.TXT`.
+
 ## Сканированные поверхности, объекты и панорама
 
 Исходники получены через API [Poly Haven](https://polyhaven.com/) на условиях [CC0](https://polyhaven.com/license). Карты подготовлены для импорта в Flax, сетки адаптированы для повторного размещения.

@@ -1,5 +1,6 @@
 using System;
 using FlaxEngine;
+using Press = Stalker.PlayerButtons.Press;
 
 namespace Stalker
 {
@@ -14,7 +15,8 @@ namespace Stalker
         private readonly IESProfile _ies;
         private Vector3 _velocity;
         private float _fallSpeed, _phase, _load, _breath, _lean, _kick, _recoil, _stepSmoothing;
-        private float _warmup, _sprint, _yaw, _pitch;
+        private float _warmup, _sprint, _yaw, _pitch, _sinceFootfall = 1;
+        private float _power;
         private bool _onFloor, _lit;
         private int _foot;
         internal readonly CharacterController Body;
@@ -49,7 +51,7 @@ namespace Stalker
                 Name = "Reflector · LED",
                 IsActive = false,
                 Color = new Color(.83f, .923f, 1, 1),
-                Radius = 2190,
+                Radius = 3060,
                 InnerConeAngle = 15.8f,
                 OuterConeAngle = 25.8f,
                 SourceRadius = 1.7f,
@@ -59,7 +61,7 @@ namespace Stalker
                 CastVolumetricShadow = true,
                 VolumetricScatteringIntensity = .86f,
                 ShadowsMode = ShadowsCastingMode.All,
-                ShadowsDistance = 2380,
+                ShadowsDistance = 3100,
                 ShadowsNormalOffsetScale = 1.15f,
                 ShadowsDepthBias = .006f,
                 IndirectLightingIntensity = .12f,
@@ -98,24 +100,48 @@ namespace Stalker
         {
             _lit = !_lit;
             _warmup = 0;
+            _power = 0;
             Torch.IsActive = _lit;
             _switch.Pitch = _lit ? 1f : .89f;
             _switch.Stop();
             _switch.Play();
         }
 
+        internal void PlaceLight(bool lit)
+        {
+            _lit = Torch.IsActive = lit;
+            Torch.Orientation = _view.Orientation;
+            Torch.Position = _view.Position + Vector3.Transform(new Vector3(13, -15, 8), _view.Orientation);
+            _power = lit ? MeterBeam() : 0;
+            Torch.Brightness = _power;
+        }
+
+        private float MeterBeam()
+        {
+            // Limit the hotspot at close range. Test the actual emitter, excluding
+            // the player and the thin water/glass footstep triggers. The IES gain
+            // is applied by Flax in addition to the inverse-square attenuation.
+            const float distance = 765;
+            float gain = 1;
+            if (Physics.RayCast(Torch.Position, Torch.Forward, out RayCastHit hit, distance, 1, false))
+                gain = Math.Clamp(hit.Distance / distance, .043f, 1);
+            return 126 * gain * gain / MathF.Max(.001f, _ies.TextureMultiplier);
+        }
+
         private static float Smooth(float speed, float dt) => 1 - MathF.Exp(-speed * dt);
 
-        internal void InputStep(float dt, float sensitivity, bool skipMouse)
+        internal void InputStep(float dt, float sensitivity, bool skipMouse, Press pressed)
         {
             float Axis(KeyboardKeys positive, KeyboardKeys negative) =>
                 (Input.GetKey(positive) ? 1 : 0) - (Input.GetKey(negative) ? 1 : 0);
-            var delta = skipMouse ? Float2.Zero : Input.MousePositionDelta;
+            // Flax records the virtual axes before Locked recentres the mouse.
+            // On Windows recentering clears MousePositionDelta before OnUpdate.
+            var delta = skipMouse ? Float2.Zero : new Float2(Input.GetAxisRaw("Look X"), Input.GetAxisRaw("Look Y"));
             SetLook(_yaw + delta.X * sensitivity, _pitch + delta.Y * sensitivity);
-            if (Input.GetKeyDown(KeyboardKeys.F))
+            if ((pressed & (Press.Lamp | Press.Secondary)) != 0)
                 Toggle();
             Step(dt, Axis(KeyboardKeys.D, KeyboardKeys.A), Axis(KeyboardKeys.W, KeyboardKeys.S),
-                Input.GetKey(KeyboardKeys.Shift), Input.GetKeyDown(KeyboardKeys.Spacebar));
+                Input.GetKey(KeyboardKeys.Shift), (pressed & Press.Jump) != 0);
         }
 
         // Test route and live controls use the same integrator, including acceleration and capsule sweeps.
@@ -177,8 +203,13 @@ namespace Stalker
             _breath += dt * (1.48f + _sprint * 1.3f);
             _phase = (_phase + MathF.PI * distance / (74 + 35 * _sprint)) % MathF.Tau;
             int side = _phase < MathF.PI ? 0 : 1;
-            if (landed || (side != _foot && _onFloor))
+            // The stance transition and the stair impact can be only a frame apart.
+            _sinceFootfall += dt;
+            if (_sinceFootfall >= .115f && (landed || (side != _foot && _onFloor)))
+            {
                 Footfall?.Invoke(Body.Position, _sprint, landed);
+                _sinceFootfall = 0;
+            }
             _foot = side;
 
             for (int i = 0; i < parts; i++)
@@ -207,8 +238,11 @@ namespace Stalker
             {
                 _warmup += dt;
                 float gain = _warmup < .04f ? .63f : _warmup < .075f ? .22f : _warmup < .116f ? 1.08f : 1;
-                // Flax multiplies the light by the IES solid-angle normalization internally.
-                Torch.Brightness = 104 * gain / MathF.Max(.001f, _ies.TextureMultiplier);
+                float desiredPower = MeterBeam();
+                // Dim promptly on approach. Recover gradually when leaving a doorway.
+                float rate = desiredPower < _power ? 31 : 9;
+                _power = _power == 0 ? desiredPower : MathF.Min(desiredPower * 1.24f, Mathf.Lerp(_power, desiredPower, Smooth(rate, dt)));
+                Torch.Brightness = _power * gain;
             }
         }
     }

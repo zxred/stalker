@@ -1,0 +1,409 @@
+{
+  "all_instances_lod0_triangles": 4549086,
+  "collision_shapes": 276,
+  "estimated_instance_geometry": {
+    "high": {
+      "foyer": {
+        "counts": {
+          "LOD0": 12,
+          "LOD1": 3737,
+          "LOD2": 1982,
+          "culled": 4111
+        },
+        "instance_triangles": 356342
+      },
+      "projection": {
+        "counts": {
+          "LOD0": 205,
+          "LOD1": 4718,
+          "LOD2": 1680,
+          "culled": 3239
+        },
+        "instance_triangles": 435991
+      },
+      "stage": {
+        "counts": {
+          "LOD0": 14,
+          "LOD1": 4131,
+          "LOD2": 1164,
+          "culled": 4533
+        },
+        "instance_triangles": 207179
+      },
+      "stalls": {
+        "counts": {
+          "LOD0": 88,
+          "LOD1": 5463,
+          "LOD2": 1749,
+          "culled": 2542
+        },
+        "instance_triangles": 484296
+      }
+    },
+    "low": {
+      "foyer": {
+        "counts": {
+          "LOD0": 12,
+          "LOD1": 1602,
+          "LOD2": 1391,
+          "culled": 6837
+        },
+        "instance_triangles": 231929
+      },
+      "projection": {
+        "counts": {
+          "LOD0": 205,
+          "LOD1": 1746,
+          "LOD2": 1087,
+          "culled": 6804
+        },
+        "instance_triangles": 275549
+      },
+      "stage": {
+        "counts": {
+          "LOD0": 14,
+          "LOD1": 1852,
+          "LOD2": 950,
+          "culled": 7026
+        },
+        "instance_triangles": 148475
+      },
+      "stalls": {
+        "counts": {
+          "LOD0": 88,
+          "LOD1": 2671,
+          "LOD2": 970,
+          "culled": 6113
+        },
+        "instance_triangles": 300831
+      }
+    },
+    "medium": {
+      "foyer": {
+        "counts": {
+          "LOD0": 12,
+          "LOD1": 2393,
+          "LOD2": 1767,
+          "culled": 5670
+        },
+        "instance_triangles": 324473
+      },
+      "projection": {
+        "counts": {
+          "LOD0": 205,
+          "LOD1": 3500,
+          "LOD2": 1441,
+          "culled": 4696
+        },
+        "instance_triangles": 368681
+      },
+      "stage": {
+        "counts": {
+          "LOD0": 14,
+          "LOD1": 3052,
+          "LOD2": 1074,
+          "culled": 5702
+        },
+        "instance_triangles": 183633
+      },
+      "stalls": {
+        "counts": {
+          "LOD0": 88,
+          "LOD1": 4273,
+          "LOD2": 1383,
+          "culled": 4098
+        },
+        "instance_triangles": 381101
+      }
+    },
+    "ultra": {
+      "foyer": {
+        "counts": {
+          "LOD0": 12,
+          "LOD1": 4544,
+          "LOD2": 2111,
+          "culled": 3175
+        },
+        "instance_triangles": 370442
+      },
+      "projection": {
+        "counts": {
+          "LOD0": 205,
+          "LOD1": 5862,
+          "LOD2": 1892,
+          "culled": 1883
+        },
+        "instance_triangles": 484535
+      },
+      "stage": {
+        "counts": {
+          "LOD0": 14,
+          "LOD1": 4833,
+          "LOD2": 1317,
+          "culled": 3678
+        },
+        "instance_triangles": 242501
+      },
+      "stalls": {
+        "counts": {
+          "LOD0": 88,
+          "LOD1": 7119,
+          "LOD2": 1863,
+          "culled": 772
+        },
+        "instance_triangles": 524981
+      }
+    }
+  },
+  "fixed_geometry_triangles": 341728,
+  "instances": 9842,
+  "instances_without_shadow_pass": 7682,
+  "mesh_buffer_bytes_all_levels": 24579402,
+  "models": 47,
+  "per_type": {
+    "Prop_BrickFace": {
+      "count": 6613,
+      "triangles": [
+        60,
+        12
+      ]
+    },
+    "Prop_Door": {
+      "count": 3,
+      "triangles": [
+        312,
+        58,
+        26
+      ]
+    },
+    "Prop_Glass0": {
+      "count": 185,
+      "triangles": [
+        76,
+        28,
+        12
+      ]
+    },
+    "Prop_Glass1": {
+      "count": 146,
+      "triangles": [
+        56,
+        20,
+        8
+      ]
+    },
+    "Prop_Glass2": {
+      "count": 187,
+      "triangles": [
+        76,
+        28,
+        12
+      ]
+    },
+    "Prop_Lamp": {
+      "count": 38,
+      "triangles": [
+        420,
+        54,
+        24
+      ]
+    },
+    "Prop_Mortar": {
+      "count": 24,
+      "triangles": [
+        697,
+        207,
+        60
+      ]
+    },
+    "Prop_Notice0": {
+      "count": 41,
+      "triangles": [
+        12,
+        4
+      ]
+    },
+    "Prop_Notice1": {
+      "count": 104,
+      "triangles": [
+        12,
+        4
+      ]
+    },
+    "Prop_Notice2": {
+      "count": 103,
+      "triangles": [
+        12,
+        4
+      ]
+    },
+    "Prop_Notice3": {
+      "count": 44,
+      "triangles": [
+        12,
+        4
+      ]
+    },
+    "Prop_Panel": {
+      "count": 703,
+      "triangles": [
+        384,
+        36,
+        12
+      ]
+    },
+    "Prop_Plank": {
+      "count": 18,
+      "triangles": [
+        116,
+        24,
+        10
+      ]
+    },
+    "Prop_Projector": {
+      "count": 2,
+      "triangles": [
+        12288,
+        6194,
+        3466
+      ]
+    },
+    "Prop_Radiator": {
+      "count": 11,
+      "triangles": [
+        1284,
+        38,
+        16
+      ]
+    },
+    "Prop_Rubble": {
+      "count": 629,
+      "triangles": [
+        320,
+        80,
+        20
+      ]
+    },
+    "Prop_Seat0": {
+      "count": 33,
+      "triangles": [
+        1030,
+        580,
+        168
+      ]
+    },
+    "Prop_Seat1": {
+      "count": 38,
+      "triangles": [
+        1030,
+        580,
+        168
+      ]
+    },
+    "Prop_Seat2": {
+      "count": 28,
+      "triangles": [
+        1030,
+        580,
+        168
+      ]
+    },
+    "Prop_Seat3": {
+      "count": 31,
+      "triangles": [
+        1030,
+        580,
+        168
+      ]
+    },
+    "Prop_Seat4": {
+      "count": 74,
+      "triangles": [
+        900,
+        494,
+        160
+      ]
+    },
+    "Prop_Seat5": {
+      "count": 23,
+      "triangles": [
+        1030,
+        580,
+        168
+      ]
+    },
+    "Prop_Spall0": {
+      "count": 94,
+      "triangles": [
+        104,
+        52,
+        28
+      ]
+    },
+    "Prop_Spall1": {
+      "count": 107,
+      "triangles": [
+        104,
+        52,
+        28
+      ]
+    },
+    "Prop_Spall2": {
+      "count": 58,
+      "triangles": [
+        104,
+        52,
+        28
+      ]
+    },
+    "Prop_bark_debris_01": {
+      "count": 61,
+      "triangles": [
+        14398,
+        3728,
+        959
+      ]
+    },
+    "Prop_can_rusted": {
+      "count": 40,
+      "triangles": [
+        3520,
+        1126,
+        360
+      ]
+    },
+    "Prop_namaqualand_stones_01": {
+      "count": 58,
+      "triangles": [
+        17997,
+        4678,
+        1216
+      ]
+    },
+    "Prop_power_box_01": {
+      "count": 5,
+      "triangles": [
+        5016,
+        2235,
+        1005
+      ]
+    },
+    "Prop_rock_07": {
+      "count": 341,
+      "triangles": [
+        3600,
+        1150,
+        367
+      ]
+    }
+  },
+  "scans": 505,
+  "sound_triggers": 395,
+  "texture_bytes_including_mips": 81964784,
+  "textures_by_format": {
+    "BC1": 34,
+    "BC5": 15,
+    "BC7": 2
+  },
+  "types": 30
+}

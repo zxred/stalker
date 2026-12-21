@@ -34,13 +34,18 @@ def main():
         raise ValueError('Missing .NET runtime')
     if {'dxgi.dll', 'd3d11.dll', 'FlaxEditor.exe'} & files.keys():
         raise ValueError('Use the original output without tool or compatibility libraries')
+    if any(f.stat().st_size >= 50 * 2**20 for f in files.values()):
+        raise ValueError('Check MaxPackageSizeMB before committing this game to Git')
+    packages = [k for k in files if k.endswith('.flaxpac')]
+    if set(packages) != {f'Content/Data_{i}.flaxpac' for i in range(len(packages))}:
+        raise ValueError('Unexpected or missing package numbers')
     exe = files['GameProject.exe'].read_bytes()
     offset = struct.unpack_from('<I', exe, 0x3c)[0]
     if exe[:2] != b'MZ' or struct.unpack_from('<4sH', exe, offset) != (b'PE\0\0', 0x8664) or \
             struct.unpack_from('<H', exe, offset+24)[0] != 0x20b:
         raise ValueError('Expected PE32+ for x86-64')
     files.update({'CREDITS.md': ROOT / 'Docs/CREDITS.md', 'LICENSE-OpenSans.txt': ROOT / 'tools/art/LICENSE-OpenSans.txt',
-                  'README.txt': ROOT / 'Docs/PLAY.txt'})
+                  'README.txt': ROOT / 'Docs/PLAY.txt', 'TERMS.txt': ROOT / 'Docs/TERMS.txt'})
     if args.build.resolve() in args.output.resolve().parents:
         raise ValueError('Choose an output path outside the game folder')
     args.output.parent.mkdir(exist_ok=True, parents=True)

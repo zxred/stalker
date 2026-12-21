@@ -10,7 +10,7 @@ namespace Stalker
         private readonly Bootstrap _game;
         private readonly MaterialInstance _air, _lens;
         private readonly MaterialParameter _emitter, _axis, _beam;
-        private bool _visible;
+        private bool _visible, _enabled;
         internal bool Aligned => _beam != null && _axis != null && _emitter != null;
 
         internal LampOptics(Bootstrap game)
@@ -22,7 +22,7 @@ namespace Stalker
                 throw new InvalidOperationException("Missing camera or atmospheric material");
             _lens = original.CreateVirtualInstance();
             game.Post.RemovePostFxMaterial(original);
-            game.Post.AddPostFxMaterial(_lens);
+            SetLens(game.Options.Lens);
             _emitter = _air.GetParameter("Emitter");
             _axis = _air.GetParameter("Axis");
             _beam = _lens.GetParameter("Beam");
@@ -34,6 +34,17 @@ namespace Stalker
             _emitter.IsOverride = _axis.IsOverride = _beam.IsOverride = true;
             _visible = true;
             Update(16f / 9);
+        }
+
+        internal void SetLens(bool active)
+        {
+            if (_enabled == active)
+                return;
+            _enabled = active;
+            if (active)
+                _game.Post.AddPostFxMaterial(_lens);
+            else
+                _game.Post.RemovePostFxMaterial(_lens);
         }
 
         internal void Update(float aspect)
@@ -54,7 +65,11 @@ namespace Stalker
         public void Dispose()
         {
             if (_air) FlaxEngine.Object.Destroy(_air);
-            if (_lens) FlaxEngine.Object.Destroy(_lens);
+            if (_lens)
+            {
+                if (_game.Post) SetLens(false);
+                FlaxEngine.Object.Destroy(_lens);
+            }
         }
     }
 }

@@ -2,5 +2,10 @@
   "ID": "b5e1467cd64b5790bf1eb543c72d55e9",
   "TypeName": "FlaxEditor.Content.Settings.InputSettings",
   "EngineBuild": 7015,
-  "Data": {}
+  "Data": {
+    "AxisMappings": [
+      { "Name": "Look X", "Axis": 0, "Sensitivity": 1.0, "DeadZone": 0.0, "Scale": 1.0 },
+      { "Name": "Look Y", "Axis": 1, "Sensitivity": 1.0, "DeadZone": 0.0, "Scale": 1.0 }
+    ]
+  }
 }

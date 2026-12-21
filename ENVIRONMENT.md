@@ -34,3 +34,7 @@ sudo apt-get install clang lld git-lfs curl unzip libx11-dev libxcursor-dev libx
 | [Windows.zip](https://vps3.flaxengine.com/store/builds/Package_1_13_07015/Windows.zip) | 32656357 | `01780dd721143092c31d42210835cb7868b38b02ba3b835db0b02ae981138e4c` |
 
 Точная версия подтверждена [каталогом официального лаунчера](https://api.flaxengine.com/launcher/engine) и [анонсом 1.13.2](https://flaxengine.com/blog/flax-1-13-2-released/); GitHub `/releases/latest` на момент проверки ещё указывал на 1.13.1. Бинарники взяты с сервера Flax, а не с зеркала. Условия передачи Flax Editor/Engine другим лицам см. в [FAQ](https://flaxengine.com/faq/) и [лицензии Flax](https://flaxengine.com/licensing/). Файл Windows `FlaxGame.exe` из platform data сам по себе не доказывает, что проект был собран: результат headless-проверки описывается отдельно в `AGENT_GUIDE.md`.
+
+## Проверка 0.3.1
+
+Для Windows x64 использованы Windows Editor Flax 1.13.7015.2, Windows Platform Data этой версии, .NET SDK 10.0.405 и Wine 10. Движок собрал проект с параметрами `-project GameProject -headless -mute -null -std -build Release.Windows`. Графическая проверка запускала клиент с DirectX 11 через DXVK 2.6.2 на llvmpipe в отдельном виртуальном дисплее. См. [памятку](Docs/FLAX.md).

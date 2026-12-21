@@ -17,10 +17,9 @@ def debris(site):
         for i in range(21):
             key = rng.choice(["Rubble", "BrickFace", "rock_07", "namaqualand_stones_01", "bark_debris_01"])
             size = rng.uniform(.25,1.31)
-            z = .043*size if key=="BrickFace" else .003
-            site.put(key,(x+rng.gauss(0,.71),y+rng.gauss(0,.41),z),(0,0,rng.uniform(-180,180)),size,23)
+            site.rest(key,(x+rng.gauss(0,.71),y+rng.gauss(0,.41),0),(0,0,rng.uniform(-180,180)),size,23)
         for k in range(2):
-            site.put("Plank",(x+rng.uniform(-.6,.6),y+.24*k,.075+k*.079),(4,-4,rng.uniform(-171,171)),distance=28)
+            site.rest("Plank",(x+rng.uniform(-.6,.6),y+.24*k,0),(1.6,-4,rng.uniform(-171,171)),distance=28)
     for i in range(58):
         site.put("Notice"+str(i%4),(rng.uniform(-12,12),rng.uniform(-6.43,5.21),.004),(0,0,rng.uniform(-180,180)),distance=18)
     for i in range(13):

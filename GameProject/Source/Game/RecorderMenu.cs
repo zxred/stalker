@@ -1,6 +1,7 @@
 using System;
 using FlaxEngine;
 using FlaxEngine.GUI;
+using Press = Stalker.PlayerButtons.Press;
 
 namespace Stalker
 {
@@ -10,7 +11,8 @@ namespace Stalker
         private static readonly Color Ink = new(.955f, .941f, .89f, 1);
         private static readonly Color Red = new(.95f, .091f, .04f, 1);
         private static readonly Color Muted = new(.885f, .91f, .92f, .69f);
-        private const float Step = 59, MenuTop = 318, MenuLeft = 108, Track = MenuLeft + 238, Span = 244;
+        private float Step => _adjust ? 47 : 59;
+        private const float MenuTop = 318, MenuLeft = 108, Track = MenuLeft + 238, Span = 244;
         private readonly Bootstrap _game;
         private readonly RecorderSettings _settings;
         private Float2 _lastMouse = new(-1, -1);
@@ -20,13 +22,14 @@ namespace Stalker
         private float _fontScale;
         private float ScaleFactor => MathF.Max(.1f, MathF.Min(Width / 1024, Height / 720));
         private float Origin => (Height - ScaleFactor * 720) * .5f;
-        private int Count => _adjust ? 4 : 3;
+        private int Count => _adjust ? 6 : 3;
 
         internal RecorderMenu(Bootstrap game, UICanvas canvas)
         {
             _game = game;
             _settings = game.Options;
             AutoFocus = false;
+            if (canvas == null) return;
             Parent = canvas.GUI;
             AnchorPreset = AnchorPresets.StretchAll;
             Offsets = Margin.Zero;
@@ -53,7 +56,7 @@ namespace Stalker
                 _game.Enter();
         }
 
-        private void Activate(int row, int direction)
+        internal void Activate(int row, int direction)
         {
             if (!_adjust)
             {
@@ -66,8 +69,17 @@ namespace Stalker
                 if (row == 2) Engine.RequestExit(0);
                 return;
             }
-            if (row == 3)
+            if (row == Count - 1)
                 Back();
+            else if (row == 3 || row == 4)
+            {
+                int count = RecorderSettings.Filters.Length;
+                if (row == 3)
+                    _settings.Filter = (_settings.Filter + direction + count) % count;
+                else
+                    _settings.Lens = !_settings.Lens;
+                _settings.ApplyOptics();
+            }
             else if (row == 0)
             {
                 int count = RecorderSettings.Names.Length;
@@ -78,20 +90,20 @@ namespace Stalker
                 _settings.SetLevel(row, (row == 1 ? _settings.Mouse : _settings.Volume) + direction * 5);
         }
 
-        internal void Navigate()
+        internal void Navigate(Press pressed)
         {
-            if (Input.GetKeyDown(KeyboardKeys.Escape))
+            if ((pressed & Press.Back) != 0)
             {
                 Back();
                 return;
             }
-            if (Input.GetKeyDown(KeyboardKeys.ArrowUp) || Input.GetKeyDown(KeyboardKeys.W))
+            if ((pressed & Press.Up) != 0)
                 _selected = (_selected + Count - 1) % Count;
-            if (Input.GetKeyDown(KeyboardKeys.ArrowDown) || Input.GetKeyDown(KeyboardKeys.S))
+            if ((pressed & Press.Down) != 0)
                 _selected = (_selected + 1) % Count;
-            bool left = Input.GetKeyDown(KeyboardKeys.ArrowLeft) || Input.GetKeyDown(KeyboardKeys.A);
-            bool right = Input.GetKeyDown(KeyboardKeys.ArrowRight) || Input.GetKeyDown(KeyboardKeys.D);
-            if (Input.GetKeyDown(KeyboardKeys.Return) || (_adjust && _selected < 3 && (left || right)))
+            bool left = (pressed & Press.Left) != 0;
+            bool right = (pressed & Press.Right) != 0;
+            if ((pressed & Press.Confirm) != 0 || (_adjust && _selected < Count - 1 && (left || right)))
             {
                 Activate(_selected, left ? -1 : 1);
                 return;
@@ -101,10 +113,10 @@ namespace Stalker
             float y = (p.Y - Origin) / ScaleFactor;
             int row = (int)MathF.Floor((y - MenuTop + 12) / Step);
             bool inside = row >= 0 && row < Count && x > MenuLeft - 25 && x < MenuLeft + (_adjust ? 573 : 236);
-            if (inside && (p != _lastMouse || Input.GetMouseButtonDown(MouseButton.Left)))
+            if (inside && (p != _lastMouse || (pressed & Press.Click) != 0))
                 _selected = row;
             _lastMouse = p;
-            if (inside && Input.GetMouseButtonDown(MouseButton.Left))
+            if (inside && (pressed & Press.Click) != 0)
             {
                 if (_adjust && (row == 1 || row == 2))
                     _drag = x >= Track - 10 ? row : -1;
@@ -155,12 +167,15 @@ namespace Stalker
                     Label(_button, text, MenuLeft, y, color);
                     continue;
                 }
-                string title = i switch { 0 => "Графика", 1 => "Чувствительность", 2 => "Громкость", _ => "НАЗАД" };
+                string title = i switch { 0 => "Графика", 1 => "Чувствительность", 2 => "Громкость",
+                    3 => "Сглаживание", 4 => "Оптика камеры", _ => "НАЗАД" };
                 Label(_small, title, MenuLeft, y + 3, color);
-                if (i == 0)
+                if (i is 0 or 3 or 4)
                 {
+                    var value = i == 0 ? RecorderSettings.Names[_settings.Profile] :
+                        i == 3 ? RecorderSettings.Filters[_settings.Filter] : _settings.Lens ? "Вкл." : "Выкл.";
                     Label(_small, "‹", Track, y + 2, color);
-                    Label(_small, RecorderSettings.Names[_settings.Profile], Track + 24, y + 3, color);
+                    Label(_small, value, Track + 24, y + 3, color);
                     Label(_small, "›", Track + Span, y + 2, color);
                 }
                 if (i == 1 || i == 2)
@@ -173,8 +188,8 @@ namespace Stalker
                 }
             }
             Label(_fine, _adjust ? "←  →    ИЗМЕНИТЬ      /      ESC    НАЗАД" :
-                "WASD    ХОДЬБА       SHIFT    БЕГ       ПРОБЕЛ    ПРЫЖОК       F    ФОНАРЬ       ESC    МЕНЮ",
-                MenuLeft, 619, Muted);
+                "WASD    ХОДЬБА       SHIFT    БЕГ       ПРОБЕЛ    ПРЫЖОК       F / ПКМ    ФОНАРЬ       ESC    МЕНЮ",
+                MenuLeft, _adjust ? 635 : 619, Muted);
         }
     }
 }

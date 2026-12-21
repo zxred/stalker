@@ -198,11 +198,13 @@ def cash_desks(site):
     sign(b,12.41,5.94,3.23,2.0,3)
     sign(b,5.73,5.93,2.79,1.43,5)
     site.put("Door",(5.23,6.83,0),(0,0,83))
-    for x in (-6.15,6.14):
-        b.box((x,5.859,1.713),(1.53,.13,1.235),"wood",.017)
-        for j in range(6):
-            a,c = x-.665+(j%3)*.455,1.214+(j//3)*.53
-            if j == 4 and x > 0:
+    # The 1.18 m staff doorway ends at x=6.37. Fit a two-column bulletin
+    # board entirely on its narrow right jamb, clear of both approaches.
+    for x,columns in ((-6.15,3),(7.045,2)):
+        b.box((x,5.859,1.713),(.455*columns+.165,.13,1.235),"wood",.017)
+        for j in range(columns*2):
+            a,c = x-.455*columns/2+.029+(j%columns)*.455,1.214+(j//columns)*.53
+            if j == 2 and x > 0:
                 continue
             b.art([(a,5.789,c),(a+.397,5.789,c),(a+.397,5.789,c+.487),(a,5.789,c+.487)],"notice",j%4,2,2)
     for x in (-14,14):

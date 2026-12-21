@@ -21,6 +21,10 @@ namespace Stalker
             Require(game.LightFace.ContainsChar('П') && game.MediumFace.ContainsChar('Я'), "menu font lacks Cyrillic");
             Require(game.Reflector.TextureMultiplier > 0 && rig.Torch.IESTexture == game.Reflector, "missing IES profile");
             Require(game.Post.PostFxMaterials.Materials.Length > 0, "lens not referenced");
+            var lookX = Input.GetAxisConfigByName("Look X");
+            var lookY = Input.GetAxisConfigByName("Look Y");
+            Require(lookX.Axis == InputAxisType.MouseX && lookY.Axis == InputAxisType.MouseY &&
+                    lookX.Sensitivity == 1 && lookY.Sensitivity == 1, "missing mouse axes");
             void Settle(int count = 24)
             {
                 for (int i = 0; i < count; i++)
@@ -28,7 +32,32 @@ namespace Stalker
             }
             Settle();
             Require(rig.Grounded && MathF.Abs(rig.Body.Position.Y) < 3, "invalid spawn " + rig.Body.Position);
-            rig.Toggle();
+            Require((game.View.RenderFlags & ViewFlags.SpotLights) != 0, "spot lighting disabled");
+            var shell = game.Actor.GetChild("Architecture");
+            Require(shell, "missing architecture");
+            int checkedMeshes = 0;
+            foreach (var actor in shell.GetChildren<StaticModel>())
+            {
+                if (!actor.Name.StartsWith("Shell_", StringComparison.Ordinal)) continue;
+                Require(actor.Model && !actor.Model.WaitForLoaded(3000), "unloaded " + actor.Name);
+                var meshes = actor.Model.LODs[0].Meshes;
+                for (int i = 0; i < meshes.Length; ++i)
+                {
+                    var mat = actor.GetMaterial(i, 0);
+                    Require(mat && !mat.WaitForLoaded(3000) && mat.Info.ShadingModel == MaterialShadingModel.Lit,
+                        $"surface cannot receive flashlight on {actor.Name}, mesh {i}");
+                    checkedMeshes++;
+                }
+            }
+            Require(checkedMeshes >= 10, "missing shell meshes");
+            // A complete key tap may be queued in a single frame on a streamed client.
+            var buttons = new PlayerButtons();
+            void ReadButtons() => rig.InputStep(Tick, game.Options.Sensitivity, true, buttons.Read());
+            buttons.KeyDown(KeyboardKeys.F);
+            buttons.KeyUp(KeyboardKeys.F);
+            ReadButtons();
+            ReadButtons();
+            Require(rig.Lit && rig.Torch.IsActiveInHierarchy && rig.Torch.Brightness > 0, "F tap not retained");
             game.Optics.Update(16f / 9);
             Require(game.Optics.Aligned, "material controls not linked to the flashlight");
             rig.SetLook(rig.Yaw + 80, 2);
@@ -36,8 +65,21 @@ namespace Stalker
             Require(rig.Torch.IsActive && Vector3.Dot(game.View.Forward, rig.Torch.Forward) < .9f, "no flashlight inertia");
             Settle(32);
             Require(Vector3.Dot(game.View.Forward, rig.Torch.Forward) > .99f, "flashlight not tracking");
-            rig.Toggle();
+            buttons.MouseDown(Float2.Zero, MouseButton.Right);
+            buttons.MouseUp(Float2.Zero, MouseButton.Right);
+            ReadButtons();
+            Require(!rig.Lit, "right mouse tap");
+            buttons.KeyDown(KeyboardKeys.F);
+            ReadButtons();
+            buttons.KeyDown(KeyboardKeys.F);
+            ReadButtons();
+            Require(rig.Lit, "F auto-repeat");
+            buttons.Reset();
+            buttons.KeyDown(KeyboardKeys.F);
+            buttons.KeyUp(KeyboardKeys.F);
+            ReadButtons();
             game.Optics.Update(16f / 9);
+            Debug.Log($"Prometheus: {checkedMeshes} lit meshes, F tap, hold and secondary switch passed");
             Require(!rig.Torch.IsActive, "flashlight remains enabled");
             Debug.Log($"Prometheus: smoke passed, feet {rig.Body.Position}, IES gain {game.Reflector.TextureMultiplier:F3}");
             if (!full)
@@ -64,6 +106,51 @@ namespace Stalker
             SurfaceAt(new Vector3(113, 0, -648), Soundscape.Surface.Glass);
             SurfaceAt(new Vector3(764, -178, 3635), Soundscape.Surface.Wood);
             Debug.Log("Prometheus: 57 clips and four physical surface raycasts passed");
+
+            for (int i = 0; i < instances.FoliageTypesCount; i++)
+            {
+                var model = instances.GetFoliageType(i).Model;
+                Require(model && !model.WaitForLoaded(3000) && model.LODs.Length >= 2,
+                    "missing instanced geometry or far LOD " + i);
+                Require(model.LODs[0].ScreenSize > model.LODs[1].ScreenSize &&
+                        model.LODs[^1].ScreenSize > model.MinScreenSize, "invalid LOD thresholds " + i);
+            }
+            var menu = new RecorderMenu(game, null);
+            try
+            {
+                menu.Activate(1, 1);
+                int sensitivity = game.Options.Mouse;
+                int volume = game.Options.Volume;
+                menu.Activate(1, 1);
+                menu.Activate(2, -1);
+                Require(game.Options.Mouse == sensitivity + 5 && game.Options.Volume == volume - 5, "menu sliders");
+                menu.Activate(1, -1);
+                menu.Activate(2, 1);
+                menu.Activate(3, -1);
+                menu.Activate(3, -1);
+                menu.Activate(4, -1);
+                Require(game.Post.AntiAliasing.Mode == AntialiasingMode.None &&
+                        (game.View.RenderFlags & (ViewFlags.AntiAliasing | ViewFlags.CameraArtifacts)) == 0,
+                        "unfiltered camera");
+                menu.Activate(3, 1);
+                menu.Activate(3, 1);
+                menu.Activate(4, 1);
+                menu.Activate(5, 1);
+                Require(game.Post.AntiAliasing.Mode == AntialiasingMode.SubpixelMorphologicalAntialiasing &&
+                        game.Post.PostFxMaterials.Materials[0] != null, "lens recovery");
+            }
+            finally
+            {
+                menu.Dispose();
+            }
+            var frames = new System.Collections.Generic.List<double>();
+            for (int i = 0; i < 98; i++) frames.Add(10);
+            frames.Add(15);
+            frames.Add(25);
+            var metrics = FrameAudit.Summarize(frames);
+            Require(Math.Abs(metrics.Fps - 100000.0 / 1020) < .001 && metrics.P95 == 10 && metrics.P99 == 15,
+                "frame statistics");
+            Debug.Log("Prometheus: menu, lens, mesh LODs and benchmark math passed");
 
             for (int p = 0; p < RecorderSettings.Names.Length; p++)
             {

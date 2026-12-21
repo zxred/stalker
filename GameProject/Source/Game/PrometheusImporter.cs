@@ -17,6 +17,7 @@ namespace Stalker
     {
         private string _bake;
         private string _destination;
+        private HashSet<string> _authoredLevels;
         private readonly Dictionary<string, Asset> _assets = new Dictionary<string, Asset>();
         private IEnumerator<bool> _steps;
 
@@ -80,6 +81,8 @@ namespace Stalker
             CreateMaterials();
             while (!Ready())
                 yield return true;
+            ValidateMaterials(surfaces);
+            _authoredLevels = File.ReadAllLines(Path.Combine(_bake, "lod_models.txt")).ToHashSet();
             foreach (var name in File.ReadAllLines(Path.Combine(_bake, "models.txt")))
                 ImportModel(Path.Combine(_bake, "Models", name + ".glb"));
             while (!Ready())
@@ -160,7 +163,8 @@ namespace Stalker
             var path = Destination("Models", name);
             bool instance = name.StartsWith("Prop_");
             bool shell = name.StartsWith("Shell_");
-            bool changed = NeedsImport(source, path) || (shell && Engine.CommandLine.Contains("-rebuild-sdf"));
+            bool changed = NeedsImport(source, path) || (shell && Engine.CommandLine.Contains("-rebuild-sdf"))
+                         || (instance && Engine.CommandLine.Contains("-rebuild-lods"));
             if (changed)
             {
                 var options = ModelTool.Options.Default;
@@ -171,9 +175,11 @@ namespace Stalker
                 options.CreateEmptyMaterialSlots = true;
                 options.ImportTextures = false;
                 options.CalculateTangents = true;
-                options.GenerateLODs = instance;
+                options.ImportLODs = true;
+                options.GenerateLODs = instance && !_authoredLevels.Contains(name);
                 options.LODCount = 3;
-                options.TriangleReduction = 0.45f;
+                options.TriangleReduction = name is "Prop_bark_debris_01" or "Prop_namaqualand_stones_01" ? .26f :
+                                            name is "Prop_rock_07" or "Prop_can_rusted" ? .32f : .45f;
                 options.LODPreserveUVs = true;
                 options.GenerateSDF = shell;
                 options.SDFResolution = 0.28f;
@@ -195,6 +201,32 @@ namespace Stalker
                     changed = true;
                 }
             }
+            if (instance)
+            {
+                var levels = model.LODs;
+                if (levels.Length < 2)
+                    throw new InvalidDataException("Missing LODs for " + name);
+                // Thresholds use the bounding sphere's projected diameter. Protect silhouettes
+                // of the seats and projectors, drop subpixel bevels early on the rubble.
+                var (medium, far, minimum) = name switch
+                {
+                    "Prop_Panel" => (.144f, .073f, .001f),
+                    "Prop_BrickFace" => (.068f, .026f, .003f),
+                    "Prop_Projector" or "Prop_Door" => (.155f, .061f, .001f),
+                    _ when name.StartsWith("Prop_Seat") => (.195f, .078f, .002f),
+                    _ when name.StartsWith("Prop_Notice") => (.085f, .047f, .007f),
+                    _ => (.216f, .092f, .005f)
+                };
+                if (model.MinScreenSize != minimum || levels[1].ScreenSize != medium ||
+                    (levels.Length > 2 && levels[2].ScreenSize != far))
+                {
+                    model.MinScreenSize = minimum;
+                    levels[1].ScreenSize = medium;
+                    if (levels.Length > 2)
+                        levels[2].ScreenSize = far;
+                    changed = true;
+                }
+            }
             if (changed && !shell && model.Save(false))
                 throw new IOException("Failed to save material slots: " + name);
             _assets[name] = model;
@@ -205,7 +237,14 @@ namespace Stalker
             // The null device never streams these meshes into GPU buffers. Read the actual
             // data for each imported LOD off disk, including vertex colours and UVs.
             using var stats = File.CreateText(Path.Combine(_bake, "meshes.csv"));
-            stats.WriteLine("model,lod,slot,triangles,vertices,bytes,colors,uv");
+            stats.WriteLine("model,lod,slot,triangles,vertices,bytes,colors,uv,screen,min_screen,radius_cm");
+            using var maps = File.CreateText(Path.Combine(_bake, "maps.csv"));
+            maps.WriteLine("name,width,height,mips,faces,format");
+            foreach (var pair in _assets.Where(e => e.Value is TextureBase && e.Value is not IESProfile))
+            {
+                var map = (TextureBase)pair.Value;
+                maps.WriteLine($"{pair.Key},{map.Width},{map.Height},{map.MipLevels},{(map is CubeTexture ? 6 : 1)},{map.Format}");
+            }
             foreach (var pair in _assets.Where(e => e.Value is Model))
             {
                 var model = (Model)pair.Value;
@@ -226,10 +265,30 @@ namespace Stalker
                             throw new InvalidDataException($"Missing geometry channel: {pair.Key}/{level}");
                         long bytes = indices.Count * indices.Stride + points.Count * (points.Stride + normals.Stride + colors.Stride);
                         string name = slots[mesh.MaterialSlotIndex].Name;
-                        stats.WriteLine($"{pair.Key},{level},{name},{indices.Count / 3},{points.Count},{bytes},{colors.Count},{uv.Count}");
+                        var size = model.LODs[level].ScreenSize;
+                        var radius = model.GetBox(0).Size.Length * .5f;
+                        stats.WriteLine(FormattableString.Invariant(
+                            $"{pair.Key},{level},{name},{indices.Count / 3},{points.Count},{bytes},{colors.Count},{uv.Count},{size},{model.MinScreenSize},{radius}"));
                     }
                 }
             }
+        }
+
+        // A zero-initialized Flax 1.13 MaterialInfo has shading model Unlit. Such
+        // a graph still displays its emissive output, but ignores all local lights.
+        private void ValidateMaterials(string[] names)
+        {
+            int lit = 0;
+            foreach (var name in names)
+            {
+                var info = ((Material)_assets[name]).Info;
+                bool isFx = name is "lens" or "airborne" or "glass" or "shaft" or "birch";
+                var expected = isFx ? MaterialShadingModel.Unlit : MaterialShadingModel.Lit;
+                if (info.ShadingModel != expected || (name == "lens") != (info.Domain == MaterialDomain.PostProcess))
+                    throw new InvalidDataException($"Invalid material {name}: {info.Domain}, {info.ShadingModel}, expected {expected}");
+                if (!isFx) lit++;
+            }
+            Debug.Log($"Prometheus: checked {lit} lit surfaces and {names.Length-lit} unlit effects");
         }
 
         private Surface NewMaterial(string name, MaterialInfo info)

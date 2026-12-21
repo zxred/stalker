@@ -172,6 +172,7 @@ class Site:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         MODELS.mkdir(parents=True, exist_ok=True)
         self.batches = {}
+        self.levels = {}
         self.instances = []
         self.shapes = []
         self.props = {}
@@ -181,6 +182,12 @@ class Site:
         if name not in self.batches:
             self.batches[name] = Batch(name)
         return self.batches[name]
+
+    def lod(self, original):
+        # Authored glTF siblings are only exported. Keep the .blend full resolution.
+        levels = self.levels.setdefault(original.name, [])
+        levels.append(Batch(f"{original.name}_LOD{len(levels)+1}"))
+        return levels[-1]
 
     def solid(self, batch, pos, size, mat="concrete", bevel=0, angle=IDENTITY, surface="Concrete", color=WHITE):
         batch.box(pos, size, mat, bevel, angle, color)
@@ -194,7 +201,18 @@ class Site:
             scale = (scale, scale, scale)
         self.instances.append(("Prop_" + key, pos, angle, scale, distance))
 
+    def rest(self, key, pos, angle=IDENTITY, scale=1, distance=35):
+        """Ground a rotated prop at its lowest vertex. pos.z is the support height."""
+        q = rotation(angle)
+        down = q.inverted() @ Vector((0, 0, -1))
+        offset = max(down.dot(p) for p in self.batches["Prop_" + key].points) * scale
+        x, y, z = pos
+        self.put(key, (x, y, z+offset), q, scale, distance)
+
     def export(self, obj, key):
+        siblings = [batch.build() for batch in self.levels.get(key, ())]
+        for level in siblings:
+            level.select_set(True)
         obj.select_set(True)
         bpy.context.view_layer.objects.active = obj
         dest = MODELS / (key + ".glb")
@@ -212,6 +230,8 @@ class Site:
             import os
             os.utime(dest, ns=(old_time, old_time))
         obj.select_set(False)
+        for level in siblings:
+            bpy.data.objects.remove(level, do_unlink=True)
         self.names.append(key)
         if key.startswith("Prop_"):
             self.props[key] = obj
@@ -236,6 +256,7 @@ class Site:
             with (OUT / (name + ".tsv")).open("w") as file:
                 for row in rows:
                     file.write("\t".join(str(round(x, 6)) if isinstance(x, float) else str(x) for x in row) + "\n")
+        (OUT / "lod_models.txt").write_text("".join(f"{key}\n" for key in sorted(self.levels)))
         (OUT / "models.txt").write_text("\n".join(self.names) + "\n")
         bpy.ops.wm.save_as_mainfile(filepath=str(BASE / "Prometheus.blend"), compress=True)
         print(f"Prometheus: {len(self.names)} meshes, {len(placements)} instances, {len(self.shapes)} colliders")

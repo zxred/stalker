@@ -21,7 +21,7 @@ python3 tools/check-linux.py
 
 ## Windows x64 Release
 
-Наличие Windows Platform Data в Linux **не** включает Windows cooker: штатный Linux Editor при `-build Release.Windows` дошёл до компиляции C#, затем вернул код 1 с «Build platform Windows x64 is not supported». См. [регистрацию платформ](https://github.com/FlaxEngine/FlaxEngine/blob/1.13.7015.2/Source/Editor/Editor.Build.cs#L70-L86) и [проверку cooker](https://github.com/FlaxEngine/FlaxEngine/blob/1.13.7015.2/Source/Editor/Cooker/GameCooker.cpp#L409-L419). Готового Windows-билда в этом коммите нет.
+Наличие Windows Platform Data в Linux **не** включает Windows cooker: штатный Linux Editor при `-build Release.Windows` дошёл до компиляции C#, затем вернул код 1 с «Build platform Windows x64 is not supported». См. [регистрацию платформ](https://github.com/FlaxEngine/FlaxEngine/blob/1.13.7015.2/Source/Editor/Editor.Build.cs#L70-L86) и [проверку cooker](https://github.com/FlaxEngine/FlaxEngine/blob/1.13.7015.2/Source/Editor/Cooker/GameCooker.cpp#L409-L419). Готовая версия 0.3.1 собрана Windows Editor через Wine. Запускайте `Windows-x64/GameProject.exe` со всеми файлами из его папки. См. [проверки](Docs/FLAX.md).
 
 На Windows x64 с Git и PowerShell 7: `./tools/test-windows.ps1`. Скрипт загружает проверенные по хешам Editor для Windows + Windows Platform Data + .NET SDK, вызывает штатный `Binaries/Editor/Win64/Release/FlaxEditor.exe -project GameProject -headless -mute -null -std -build Release.Windows`, проверяет архитектуру EXE, запускает игру с тестовым флагом и требует сообщение от Bootstrap. В успешной smoke-проверке `BuildTest` удаляется, остаётся отчёт в `.flax-stage/windows-receipt.json`.
 

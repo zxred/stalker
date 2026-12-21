@@ -1,5 +1,6 @@
 using System;
 using FlaxEngine;
+using Press = Stalker.PlayerButtons.Press;
 
 namespace Stalker
 {
@@ -44,10 +45,24 @@ namespace Stalker
         internal float Clock { get; private set; }
         private bool _menu = true, _skipMouse, _checked;
         private RecorderMenu _overlay;
+        private readonly PlayerButtons _buttons = new();
+        private SceneSurvey _survey;
         private Foliage _instances;
         private float _aspect;
         private Vector3 _menuStart;
         private Quaternion _menuRotation;
+
+        /// <inheritdoc />
+        public override void OnEnable()
+        {
+            if (!Engine.IsHeadless) _buttons.Listen();
+        }
+
+        /// <inheritdoc />
+        public override void OnDisable()
+        {
+            if (!Engine.IsHeadless) _buttons.Stop();
+        }
 
         /// <inheritdoc />
         public override void OnStart()
@@ -58,34 +73,43 @@ namespace Stalker
                 _instances = Actor.GetChild<Foliage>();
                 if (!View || !LightFace || !MediumFace || !Sun || !Reflector || !SwitchSound || !Post || !Mist || !_instances || !Dust || !Rays)
                     throw new InvalidOperationException("The level is missing recorder references.");
-                Options = new RecorderSettings(this, _instances);
+                bool benchmark = Engine.CommandLine.Contains("-prometheus-benchmark");
+                bool survey = !Testing && (benchmark || SceneSurvey.LightTest || Engine.CommandLine.Contains("-prometheus-shots"));
+                if (survey && (Engine.IsHeadless || GPUDevice.Instance.RendererType == RendererType.Null))
+                    throw new InvalidOperationException("The survey requires the graphical player.");
+                Options = new RecorderSettings(this, _instances, survey ? SceneSurvey.Profile(benchmark) : -1);
                 Rig = new BodyCamera(this);
                 Sound = new Soundscape(this);
                 Optics = new LampOptics(this);
-                if (!Engine.IsHeadless)
+                TitleShot();
+                if (survey)
+                    _survey = new SceneSurvey(this, benchmark);
+                else if (!Engine.IsHeadless)
                 {
                     var canvas = new UICanvas { Name = "Recorder", RenderMode = CanvasRenderMode.ScreenSpace, Parent = Actor };
                     _overlay = new RecorderMenu(this, canvas);
                     ShowMenu();
                 }
-                TitleShot();
                 Debug.Log($"Prometheus: {_instances.InstancesCount} instances, {_instances.FoliageTypesCount} instance types");
                 Debug.Log("Stalker: bootstrap ready");
             }
             catch (Exception ex)
             {
                 Debug.LogException(ex);
-                if (Testing)
-                    Engine.RequestExit(1);
+                Engine.RequestExit(1);
             }
         }
+
+        internal static float VerticalFov(float aspect) =>
+            2 * MathF.Atan(MathF.Tan(50 * Mathf.DegreesToRadians) / Math.Clamp(aspect, 1, 3.6f))
+                * Mathf.RadiansToDegrees;
 
         private void TitleShot()
         {
             float t = Clock * .119f;
             View.Position = new Vector3(678 + 106 * MathF.Sin(t), 152 + 12 * MathF.Sin(t * .75f), 354 + 90 * MathF.Cos(t));
             var focus = new Vector3(-124 + 85 * MathF.Sin(t * .74f), 201 + 13 * MathF.Cos(t), -770);
-            View.LookAt(focus);
+            View.LookAt(focus, Vector3.Up);
         }
 
         private void ShowMenu()
@@ -136,6 +160,19 @@ namespace Stalker
                 return;
             float dt = Math.Clamp(Time.UnscaledDeltaTime, .0001f, .09f);
             Clock += dt;
+            if (_survey != null)
+            {
+                try
+                {
+                    _survey.Tick();
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogException(ex);
+                    Engine.RequestExit(1);
+                }
+                return;
+            }
             if (Testing)
             {
                 if (!_checked)
@@ -156,6 +193,13 @@ namespace Stalker
                 return;
             }
 
+            var pressed = _buttons.Read();
+            if (Input.GetKey(KeyboardKeys.Alt) && (pressed & Press.Confirm) != 0)
+            {
+                Screen.GameWindowMode = Screen.GameWindowMode == GameWindowMode.Windowed
+                    ? GameWindowMode.FullscreenBorderless : GameWindowMode.Windowed;
+                return;
+            }
             Sound.Update(dt);
             var size = Screen.Size;
             float aspect = size.Y > 0 ? size.X / (float)size.Y : 16f / 9;
@@ -163,20 +207,19 @@ namespace Stalker
             {
                 // Camera.FieldOfView is vertical. Preserve the horizontal 100 degree lens on widescreen.
                 _aspect = aspect;
-                View.FieldOfView = 2 * MathF.Atan(MathF.Tan(50 * Mathf.DegreesToRadians) / Math.Clamp(aspect, 1, 3.6f))
-                                  * Mathf.RadiansToDegrees;
+                View.FieldOfView = VerticalFov(aspect);
             }
             if (_menu)
             {
                 if (!Started)
                     TitleShot();
-                _overlay?.Navigate();
+                _overlay?.Navigate(pressed);
             }
-            else if (Input.GetKeyDown(KeyboardKeys.Escape))
+            else if ((pressed & Press.Back) != 0)
                 ShowMenu();
             else
             {
-                Rig.InputStep(dt, Options.Sensitivity, _skipMouse);
+                Rig.InputStep(dt, Options.Sensitivity, _skipMouse, pressed);
                 _skipMouse = false;
             }
             Optics.Update(_aspect);

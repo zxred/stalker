@@ -33,7 +33,7 @@ def png(name, rgb):
 
 
 def floor_state():
-    # r = water and roughness, g = humidity, b = silica fragments. UV axes are world X/Z.
+    # r = water and roughness, g = humidity, b = window visibility. UV axes are world X/Z.
     shape = 2048, 1024
     z, x = np.indices(shape, dtype='f')
     x = (x + .5) / shape[1] * 32 - 16
@@ -51,7 +51,17 @@ def floor_state():
     moisture = np.clip(.64 + .14 * wet + ripple * .66, 0, 1)
     pool = np.clip(.5 + wet * 3.1, 0, 1)
     glass = np.clip(.5 + chips * 1.9, 0, 1)
-    png("Patina", np.stack((pool, moisture, glass), axis=-1))
+    # Back-project each column along the sun onto the concrete. The directional
+    # light handles its own shadows. This mask clips only the faint coloured spill.
+    canopy = noise(shape, 9, SEED+6)*.31 + noise(shape,31,SEED+2)*.13 + ripple*.36
+    visibility = np.clip(.46+canopy,.05,1)
+    for column_x in (-10.9,-4.55,2.15,9.42):
+        for column_z in (-3.82,2.81):
+            depth = z-column_z
+            edge = np.abs(x-column_x-.34*depth)-.62
+            shade = np.clip(.5-edge*6,0,1)*np.clip(.5+depth,0,1)
+            visibility *= 1-shade
+    png("Patina", np.stack((pool, moisture, visibility), axis=-1))
     # Coalesce neighbouring 20 cm squares into trigger strips. They never obstruct movement.
     # Clip these to flat floors to avoid putting sloped seating or the upstairs booth in a puddle.
     grid = []
@@ -93,7 +103,7 @@ def transmission():
             draw.polygon([corners[k] for k in indices], fill=dye)
         if a or b:
             draw.line([corners[0],corners[2]], fill=(2,2,1), width=3)
-    pane = pane.filter(ImageFilter.GaussianBlur(radius=1.28))
+    pane = pane.filter(ImageFilter.GaussianBlur(radius=2.1))
     pane.save(MAPS / "Transmission.png")
     return np.asarray(pane, dtype='f')/255
 
