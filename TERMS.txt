@@ -1,0 +1,25 @@
+ПРОМЕТЕЙ   //   УСЛОВИЯ ИСПОЛЬЗОВАНИЯ СБОРКИ 0.3.1
+
+Сборка проекта для разработки и проверки совместимости. Её использование
+предусмотрено участниками разработки с правами на Flax Engine 1.13.7015.2.
+Условия лицензии Flax доступны на https://flaxengine.com/licensing/ .
+
+Используя сборку, вы соглашаетесь с этими условиями. Если вы не согласны,
+не используйте сборку. Компоненты Flax включены в исполняемую версию
+игры. Права на их отдельное распространение этой сборкой не передаются.
+Условия сторонних компонентов сохраняют силу. См. CREDITS.md,
+LICENSE-OpenSans.txt, Dotnet/LICENSE.TXT и Dotnet/THIRD-PARTY-NOTICES.TXT.
+
+В пределах, допустимых применимым правом, в отношении Flax Engine
+и связанных лицензируемых технологий исключаются любые заверения,
+гарантии, условия и ответственность. Сборка предоставляется как есть.
+
+Prometheus uses the Flax Engine.
+Flax Engine, Copyright 2012 – 2026, Wojciech Figat. All rights reserved.
+
+This development build is for project contributors licensed to use the
+same version of Flax Engine. By using this build you agree to these terms.
+If you do not agree, do not use the build. To the fullest extent allowed
+by applicable law, all representations, warranties, conditions and
+liabilities related to Flax Engine and the Licensed Technology are
+expressly disclaimed. Third-party components retain their own terms.

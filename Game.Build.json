@@ -1,0 +1,1 @@
+{"Name":"GameTarget","Platform":"Windows","Architecture":"x64","Configuration":"Release","VersionControlInfo":"0.3.1","BinaryModules":[{"Name":"FlaxEngine","NativePath":"FlaxEngine.dll","ManagedPath":"FlaxEngine.CSharp.dll"},{"Name":"Game","ManagedPath":"Game.CSharp.dll"}]}
